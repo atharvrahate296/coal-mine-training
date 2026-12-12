@@ -48,7 +48,6 @@ public class ImageTargetHandler : MonoBehaviour
     // ------------------------------------------------------------------
     [Header("AR Core References")]
     public ARTrackedImageManager trackedImageManager;
-    [SerializeField] private XRReferenceImageLibrary inspectionImageLibrary;
     public GameObject infoPanelPrefab;
     public TextMeshProUGUI hudScoreText;
 
@@ -87,7 +86,6 @@ public class ImageTargetHandler : MonoBehaviour
         public bool isHolo;
         public bool wasActive = true;
         public float born;
-        public float lastTrackedAt;
         public Vector3 baseScale = Vector3.one;
         public TextMeshPro lcd;
         public Material ledMat;
@@ -105,7 +103,6 @@ public class ImageTargetHandler : MonoBehaviour
     private bool subscribed;
     private float nextSync, nextDiag;
     private int eventCount;
-    private string scannerState = "Starting scanner";
     private TextMeshProUGUI diagText;
 
     // HUD
@@ -173,11 +170,7 @@ public class ImageTargetHandler : MonoBehaviour
         BackendSync.EnsureInstance().EnsureActiveSession("AR_PPE_INSPECTION", "AR", "AR Equipment Inspection");
         if (trackedImageManager == null) trackedImageManager = FindAnyObjectByType<ARTrackedImageManager>();
         if (trackedImageManager == null) Debug.LogError("ImageTargetHandler: no ARTrackedImageManager found in the scene.");
-        else
-        {
-            Subscribe();
-            StartCoroutine(InitializeImageTracking());
-        }
+        else Subscribe();
         if (infoPanelPrefab == null) Debug.LogWarning("ImageTargetHandler: Info Panel Prefab not assigned - using the built-in panel.");
 
         // The scene's old ScoreText ("New Text") is replaced by the HUD score chip.
@@ -196,66 +189,6 @@ public class ImageTargetHandler : MonoBehaviour
 
         BuildScannerHUD();
         RefreshHudStats();
-    }
-
-    IEnumerator InitializeImageTracking()
-    {
-        if (trackedImageManager.referenceLibrary == null && inspectionImageLibrary != null)
-            trackedImageManager.referenceLibrary = inspectionImageLibrary;
-
-        if (trackedImageManager.referenceLibrary == null || trackedImageManager.referenceLibrary.count == 0)
-        {
-            scannerState = "Image library is missing or empty";
-            Debug.LogError(scannerState);
-            yield break;
-        }
-
-#if UNITY_ANDROID && !UNITY_EDITOR
-        if (!UnityEngine.Android.Permission.HasUserAuthorizedPermission(UnityEngine.Android.Permission.Camera))
-        {
-            scannerState = "Waiting for camera permission";
-            bool answered = false;
-            var callbacks = new UnityEngine.Android.PermissionCallbacks();
-            callbacks.PermissionGranted += _ => answered = true;
-            callbacks.PermissionDenied += _ => answered = true;
-            UnityEngine.Android.Permission.RequestUserPermission(UnityEngine.Android.Permission.Camera, callbacks);
-            yield return new WaitUntil(() => answered);
-            if (!UnityEngine.Android.Permission.HasUserAuthorizedPermission(UnityEngine.Android.Permission.Camera))
-            {
-                scannerState = "Camera permission denied. Enable Camera in Android app settings.";
-                Debug.LogError(scannerState);
-                yield break;
-            }
-        }
-#endif
-        if (ARSession.state == ARSessionState.None || ARSession.state == ARSessionState.CheckingAvailability)
-        {
-            scannerState = "Checking AR availability";
-            yield return ARSession.CheckAvailability();
-        }
-        if (ARSession.state == ARSessionState.NeedsInstall)
-        {
-            scannerState = "Installing Google Play Services for AR";
-            yield return ARSession.Install();
-        }
-        if (ARSession.state == ARSessionState.Unsupported || ARSession.state == ARSessionState.NeedsInstall)
-        {
-            scannerState = "AR is unavailable on this device";
-            Debug.LogError(scannerState);
-            yield break;
-        }
-
-        var session = FindAnyObjectByType<ARSession>();
-        if (session == null)
-        {
-            scannerState = "AR Session is missing from this scene";
-            Debug.LogError(scannerState);
-            yield break;
-        }
-        session.enabled = true;
-        trackedImageManager.requestedMaxNumberOfMovingImages = 1;
-        trackedImageManager.enabled = true;
-        scannerState = "Scanner ready. Point at an inspection reference image.";
     }
 
     void Update()
@@ -372,11 +305,7 @@ public class ImageTargetHandler : MonoBehaviour
             return;
         }
 
-        if (tracking) s.lastTrackedAt = Time.unscaledTime;
-        // ARCore briefly reports Limited during camera movement. Keep the last known pose visible.
-        bool visible = tracking || (img.trackingState == TrackingState.Limited &&
-            Time.unscaledTime - s.lastTrackedAt < 0.8f);
-        s.go.SetActive(visible);                                  // hide while the image is not actively tracked
+        s.go.SetActive(tracking);                                  // hide while the image is not actively tracked
         if (tracking && !s.wasActive) OnTargetAcquired(key, true);
         s.wasActive = tracking;
     }
@@ -394,12 +323,10 @@ public class ImageTargetHandler : MonoBehaviour
         if (!showDiagnostics) { diagText.text = ""; return; }
 
         System.Text.StringBuilder sb = new System.Text.StringBuilder();
-        sb.Append(scannerState).Append("\n");
         sb.Append("AR session: ").Append(ARSession.state);
         sb.Append("\nManager: ").Append(trackedImageManager == null ? "MISSING" : (trackedImageManager.enabled ? "on" : "DISABLED"));
         if (trackedImageManager != null)
         {
-            sb.Append("  Tracker: ").Append(trackedImageManager.subsystem == null ? "unavailable" : (trackedImageManager.subsystem.running ? "running" : "stopped"));
             int lib = trackedImageManager.referenceLibrary != null ? trackedImageManager.referenceLibrary.count : -1;
             sb.Append("  Library: ").Append(lib < 0 ? "NONE" : lib.ToString());
         }
@@ -445,34 +372,10 @@ public class ImageTargetHandler : MonoBehaviour
         return root;
     }
 
-    Material coalSampleMaterial;
-    readonly Dictionary<(Color, float), Material> detectorFinishes = new Dictionary<(Color, float), Material>();
-
-    void AddStrataSample(GameObject panel)
-    {
-        var canvas = panel.GetComponentInChildren<Canvas>(true);
-        if (canvas == null) return;
-        var bounds = canvas.GetComponent<RectTransform>();
-        var source = Resources.Load<GameObject>("Geology/FracturedCoalRib");
-        if (source == null) return;
-        if (coalSampleMaterial == null)
-            coalSampleMaterial = CmvrCaveKit.Pbr(null, "AR coal specimen", CmvrCaveKit.LoadGeology("BandedCoal"), Color.white, 1f, 0.5f, 1f, false);
-        float scale = bounds.rect.width * 0.17f;
-        CmvrCaveKit.Spawn("FracturedStrataSample", bounds, source.GetComponentInChildren<MeshFilter>().sharedMesh,
-            new[] { coalSampleMaterial }, new Vector3(bounds.rect.center.x, bounds.rect.yMax + scale * 0.12f, 0f),
-            Quaternion.Euler(-8f, 72f, 0f), Vector3.one * scale);
-    }
-
-    void OnDestroy()
-    {
-        if (coalSampleMaterial != null) Destroy(coalSampleMaterial);
-        foreach (Material finish in detectorFinishes.Values) Destroy(finish);
-    }
-
     void SpawnFor(ARTrackedImage img, string key)
     {
         ItemData data = itemDatabase[key];
-        Spawned s = new Spawned { anchor = img.transform, isHolo = data.is3DHologram, born = Time.time, lastTrackedAt = Time.unscaledTime };
+        Spawned s = new Spawned { anchor = img.transform, isHolo = data.is3DHologram, born = Time.time };
 
         if (data.is3DHologram)
         {
@@ -482,7 +385,6 @@ public class ImageTargetHandler : MonoBehaviour
         {
             s.go = infoPanelPrefab != null ? Instantiate(infoPanelPrefab) : BuildFallbackPanel();
             PreparePanel(s.go, data, key, false);
-            if (key == "RoofSignImage") AddStrataSample(s.go);
         }
 
         s.go.transform.position = img.transform.position + new Vector3(0f, yOffset, 0f);
@@ -577,30 +479,18 @@ public class ImageTargetHandler : MonoBehaviour
     {
         GameObject root = new GameObject(rootName);
 
-        Material casing = MakeMaterial(new Color(0.94f, 0.64f, 0.055f), 0f);
-        Material rubber = MakeMaterial(new Color(0.075f, 0.08f, 0.08f), 0f);
-        Material probe = MakeMaterial(new Color(0.58f, 0.58f, 0.54f), 0f);
-        if (probe.HasProperty("_Metallic")) probe.SetFloat("_Metallic", 0.75f);
-        CmvrCaveKit.Spawn("MouldedHousing", root.transform, CmvrCaveKit.ResourceMesh("MineHardware/DetectorHousing"),
-            casing, Vector3.zero, Quaternion.identity);
-        CmvrCaveKit.Spawn("ProbeNeck", root.transform, CmvrCaveKit.ResourceMesh("MineHardware/FlexibleProbe"),
-            probe, Vector3.zero, Quaternion.identity);
-        Part(root, "ProbeTip", PrimitiveType.Sphere, new Vector3(-0.093f, 0.005f, 0f),
-            new Vector3(0.011f, 0.025f, 0.011f), new Color(0.05f, 0.053f, 0.055f), 0f);
-        Part(root, "LCDBezel", PrimitiveType.Cube, new Vector3(0f, 0.032f, -0.020f),
-            new Vector3(0.057f, 0.053f, 0.005f), new Color(0.06f, 0.065f, 0.065f), 0f);
-        Part(root, "LCDScreen", PrimitiveType.Cube, new Vector3(0f, 0.032f, -0.023f),
-            new Vector3(0.051f, 0.043f, 0.003f), new Color(0.03f, 0.16f, 0.2f), 0.45f);
-        GameObject led = Part(root, "StatusLED", PrimitiveType.Sphere, new Vector3(0.026f, 0.056f, -0.021f),
-            new Vector3(0.007f, 0.007f, 0.006f), Color.green, 1.5f);
+        GameObject body = Part(root, "Body", PrimitiveType.Cube, Vector3.zero, new Vector3(0.08f, 0.12f, 0.04f), new Color(0.95f, 0.75f, 0.1f), 0.2f);
+        Part(root, "SensorGrill", PrimitiveType.Cube, new Vector3(0f, 0.07f, 0f), new Vector3(0.06f, 0.025f, 0.035f), new Color(0.15f, 0.15f, 0.15f), 0.1f);
+        Part(root, "LCDScreen", PrimitiveType.Cube, new Vector3(0f, 0.015f, -0.021f), new Vector3(0.055f, 0.045f, 0.005f), new Color(0.03f, 0.16f, 0.2f), 0.8f);
+        GameObject led = Part(root, "StatusLED", PrimitiveType.Sphere, new Vector3(0.025f, 0.047f, -0.022f), new Vector3(0.012f, 0.012f, 0.012f), Color.green, 1.5f);
         s.ledMat = led.GetComponent<Renderer>().sharedMaterial;
-        CmvrCaveKit.Spawn("TriangularKey", root.transform, CmvrCaveKit.ResourceMesh("MineHardware/DetectorKey"),
-            rubber, new Vector3(0f, -0.009f, -0.019f), Quaternion.identity);
+        Part(root, "Button", PrimitiveType.Cylinder, new Vector3(0f, -0.045f, -0.021f), new Vector3(0.02f, 0.004f, 0.02f), new Color(0.15f, 0.15f, 0.15f), 0f)
+            .transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
 
         // Live LCD readout
         GameObject lcdGo = new GameObject("LCDText");
         lcdGo.transform.SetParent(root.transform, false);
-        lcdGo.transform.localPosition = new Vector3(0f, 0.032f, -0.025f);
+        lcdGo.transform.localPosition = new Vector3(0f, 0.015f, -0.0245f);
         s.lcd = lcdGo.AddComponent<TextMeshPro>();
         s.lcd.rectTransform.sizeDelta = new Vector2(0.052f, 0.042f);
         s.lcd.enableAutoSizing = true;
@@ -613,7 +503,7 @@ public class ImageTargetHandler : MonoBehaviour
         // Hint floating above
         GameObject hintGo = new GameObject("Hint");
         hintGo.transform.SetParent(root.transform, false);
-        hintGo.transform.localPosition = new Vector3(0f, 0.128f, 0f);
+        hintGo.transform.localPosition = new Vector3(0f, 0.105f, 0f);
         TextMeshPro hint = hintGo.AddComponent<TextMeshPro>();
         hint.rectTransform.sizeDelta = new Vector2(0.16f, 0.03f);
         hint.enableAutoSizing = true;
@@ -627,8 +517,8 @@ public class ImageTargetHandler : MonoBehaviour
         // One box collider on the root gives reliable taps
         foreach (Collider c in root.GetComponentsInChildren<Collider>()) Destroy(c);
         BoxCollider box = root.AddComponent<BoxCollider>();
-        box.center = new Vector3(-0.032f, 0.014f, 0f);
-        box.size = new Vector3(0.14f, 0.19f, 0.055f);
+        box.center = new Vector3(0f, 0.02f, 0f);
+        box.size = new Vector3(0.12f, 0.2f, 0.08f);
         return root;
     }
 
@@ -645,7 +535,6 @@ public class ImageTargetHandler : MonoBehaviour
 
     Material MakeMaterial(Color color, float emission)
     {
-        if (detectorFinishes.TryGetValue((color, emission), out Material finish)) return finish;
         // If pink in the APK: add the URP Lit shader to Project Settings > Graphics > Always Included Shaders.
         Shader shader = Shader.Find("Universal Render Pipeline/Lit");
         if (shader == null) shader = Shader.Find("Universal Render Pipeline/Simple Lit");
@@ -659,7 +548,6 @@ public class ImageTargetHandler : MonoBehaviour
             mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
             if (mat.HasProperty("_EmissionColor")) mat.SetColor("_EmissionColor", color * emission);
         }
-        detectorFinishes.Add((color, emission), mat);
         return mat;
     }
 
@@ -846,7 +734,7 @@ public class ImageTargetHandler : MonoBehaviour
         Transform anchor = old.anchor;
         Destroy(old.go);
 
-        Spawned s = new Spawned { anchor = anchor, isHolo = false, born = Time.time, lastTrackedAt = Time.unscaledTime };   // isHolo=false: the panel no longer spins
+        Spawned s = new Spawned { anchor = anchor, isHolo = false, born = Time.time };   // isHolo=false: the panel no longer spins
         s.go = infoPanelPrefab != null ? Instantiate(infoPanelPrefab) : BuildFallbackPanel();
         s.go.transform.position = pos;
         s.go.transform.SetParent(anchor, true);

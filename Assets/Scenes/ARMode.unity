@@ -373,10 +373,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0d775bb3039bbf0419162dbd5b4fa359, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ImageTargetHandler
-  trackedImageManager: {fileID: 577251426}
-  inspectionImageLibrary: {fileID: 11400000, guid: bb834c66c11c97140a04f6f9bc75dc5d, type: 2}
-  infoPanelPrefab: {fileID: 448726662390985981, guid: a6923c97e93521143b4ae2471409df06, type: 3}
-  hudScoreText: {fileID: 1375737370}
+  infoPrefab: {fileID: 448726662390985981, guid: a6923c97e93521143b4ae2471409df06, type: 3}
+  scoreText: {fileID: 1375737370}
 --- !u!114 &577251426
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -393,7 +391,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_SerializedLibrary: {fileID: 11400000, guid: bb834c66c11c97140a04f6f9bc75dc5d, type: 2}
-  m_MaxNumberOfMovingImages: 1
+  m_MaxNumberOfMovingImages: 0
   m_TrackedImagePrefab: {fileID: 0}
 --- !u!1 &773190229
 GameObject:
