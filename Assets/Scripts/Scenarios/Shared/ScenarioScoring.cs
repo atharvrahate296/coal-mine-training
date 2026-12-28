@@ -25,7 +25,7 @@ namespace CoalMineVR.Scenarios
                 if (check == null) continue;
                 outcome.totalPoints += Mathf.Max(0, check.points);
 
-                string chosenOptionId;
+                string chosenOptionId = null;
                 bool answered = answersByCheckId != null && answersByCheckId.TryGetValue(check.id, out chosenOptionId);
                 bool correct = answered && chosenOptionId == check.correctOptionId;
 
