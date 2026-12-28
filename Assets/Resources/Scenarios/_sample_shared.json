@@ -1,0 +1,64 @@
+{
+    "id": "_sample_shared",
+    "title": "Sample Shared Scenario (Test Use Only)",
+    "version": 1,
+    "phases": [
+        {
+            "id": "phase_entry",
+            "title": "Site Entry",
+            "instruction": "Prepare before entering the work area. [confirm with guide]",
+            "timeLimitSeconds": -1,
+            "checkIds": ["chk_ppe", "chk_sign"]
+        },
+        {
+            "id": "phase_response",
+            "title": "Response",
+            "instruction": "Respond to the situation as instructed. [confirm with guide]",
+            "timeLimitSeconds": -1,
+            "checkIds": ["chk_evac"]
+        }
+    ],
+    "checks": [
+        {
+            "id": "chk_ppe",
+            "prompt": "What should you do before entering the work area?",
+            "options": [
+                { "id": "a", "text": "Put on the required PPE first" },
+                { "id": "b", "text": "Enter first and put on PPE later" }
+            ],
+            "correctOptionId": "a",
+            "points": 2,
+            "critical": true,
+            "feedbackCorrect": "Correct. PPE comes first.",
+            "feedbackIncorrect": "Incorrect. Always put on PPE before entering. [confirm with guide]"
+        },
+        {
+            "id": "chk_sign",
+            "prompt": "You see a hazard sign you do not recognize. What do you do?",
+            "options": [
+                { "id": "a", "text": "Stop and ask a supervisor or guide" },
+                { "id": "b", "text": "Ignore it and continue" }
+            ],
+            "correctOptionId": "a",
+            "points": 1,
+            "critical": false,
+            "feedbackCorrect": "Correct. Always confirm an unfamiliar sign.",
+            "feedbackIncorrect": "Incorrect. Unfamiliar signs should be confirmed. [confirm with guide]"
+        },
+        {
+            "id": "chk_evac",
+            "prompt": "An alarm sounds. What is the correct response?",
+            "options": [
+                { "id": "a", "text": "Keep working until told otherwise" },
+                { "id": "b", "text": "Follow the posted evacuation route" }
+            ],
+            "correctOptionId": "b",
+            "points": 1,
+            "critical": false,
+            "feedbackCorrect": "Correct. Follow the evacuation route.",
+            "feedbackIncorrect": "Incorrect. Follow the posted evacuation route. [confirm with guide]"
+        }
+    ],
+    "passMark": 0.75,
+    "reviewed": false
+}
