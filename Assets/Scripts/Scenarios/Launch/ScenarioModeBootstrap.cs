@@ -5,6 +5,7 @@ using UnityEngine.InputSystem.UI;
 using UnityEngine.SceneManagement;
 using CoalMineVR.Scenarios.ElectricalFault;
 using CoalMineVR.Scenarios.RescueTeam;
+using CoalMineVR.Scenarios.UI;
 using CoalMineVR.Scenarios.VentilationFailure;
 
 namespace CoalMineVR.Scenarios
@@ -19,10 +20,15 @@ namespace CoalMineVR.Scenarios
         [SerializeField] private string defaultScenarioId = VentilationFailureManager.ScenarioId;
         [SerializeField] private string mainMenuSceneName = "MainMenu";
 
+        [Header("Controls, same meaning as in Scenario 2")]
+        [SerializeField] private float lookSensitivity = 0.12f;
+        [Tooltip("Look around by turning the phone, added on top of drag to look.")]
+        [SerializeField] private bool useGyro = true;
+
         private const float BackConfirmSeconds = 2f;
 
         private ScenarioManagerBase manager;
-        private ScenarioPlaceholderView view;
+        private ScenarioView view;
         private float lastBackTime = -10f;
         private bool leaving;
 
@@ -45,8 +51,8 @@ namespace CoalMineVR.Scenarios
             }
 
             // The manager loads its definition in its own Start, so the view cannot miss an event.
-            view = gameObject.AddComponent<ScenarioPlaceholderView>();
-            view.Bind(manager, RequestExit);
+            view = gameObject.AddComponent<ScenarioView>();
+            view.Bind(manager, RequestExit, Retry, useGyro, lookSensitivity);
         }
 
         private void Update()
@@ -69,6 +75,21 @@ namespace CoalMineVR.Scenarios
             }
 
             LoadMenu();
+        }
+
+        /// <summary>Starts a new attempt at the same drill by loading the scene again. Only offered once a drill is over.</summary>
+        private void Retry()
+        {
+            if (leaving) return;
+            if (!Application.CanStreamedLevelBeLoaded(ScenarioLaunchRequest.SceneName))
+            {
+                view.ShowToast("Scene '" + ScenarioLaunchRequest.SceneName + "' is not in Build Profiles.", 3f);
+                return;
+            }
+
+            leaving = true;
+            ScenarioLaunchRequest.Set(manager.DefinitionId);
+            SceneManager.LoadScene(ScenarioLaunchRequest.SceneName);
         }
 
         private void LoadMenu()
