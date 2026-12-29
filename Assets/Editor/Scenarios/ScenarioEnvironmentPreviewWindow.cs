@@ -23,6 +23,7 @@ namespace CoalMineVR.Scenarios.Editor
         private string error;
 
         private int scenario, builtScenario, station, shape;
+        private DetailLevel quality, builtQuality;
         private StoryMoment moment;
         private bool showPanel, animate = true;
         private float yaw, pitch;
@@ -39,6 +40,7 @@ namespace CoalMineVR.Scenarios.Editor
         private void OnEnable()
         {
             lastTime = EditorApplication.timeSinceStartup;
+            quality = ScenarioQuality.Level;
             EditorApplication.playModeStateChanged += OnPlayModeChanged;
             EditorSceneManager.sceneOpened += OnSceneOpened;
         }
@@ -91,7 +93,8 @@ namespace CoalMineVR.Scenarios.Editor
             }
 
             scenario = EditorGUILayout.Popup("Scenario", scenario, ScenarioUiPreviewWindow.ScenarioIds);
-            if (environment == null || environment.Root == null || builtScenario != scenario)
+            quality = (DetailLevel)EditorGUILayout.EnumPopup(new GUIContent("Quality", "Only for this window"), quality);
+            if (environment == null || environment.Root == null || builtScenario != scenario || builtQuality != quality)
             {
                 CleanUp();
                 Create();
@@ -136,6 +139,7 @@ namespace CoalMineVR.Scenarios.Editor
         private void Create()
         {
             builtScenario = scenario;
+            builtQuality = quality;
             string id = ScenarioUiPreviewWindow.ScenarioIds[scenario];
             ScenarioDefinitionLoader.LoadResult loaded = ScenarioDefinitionLoader.Load(id);
             error = loaded.Success ? null : "Could not load " + id + ": " + string.Join(" | ", loaded.errors);
@@ -152,9 +156,17 @@ namespace CoalMineVR.Scenarios.Editor
             preview.camera.nearClipPlane = 0.05f;
             preview.camera.farClipPlane = 60f;
 
-            environment = ScenarioEnvironment.Create(id, null, true);
+            ScenarioQuality.Temporary = quality;
+            try
+            {
+                environment = ScenarioEnvironment.Create(id, null, true);
+                rig = new ScenarioUiRig(null, true, false);
+            }
+            finally
+            {
+                ScenarioQuality.Temporary = null;
+            }
             preview.AddSingleGO(environment.Root);
-            rig = new ScenarioUiRig(null, true, false);
             preview.AddSingleGO(rig.Root);
         }
 

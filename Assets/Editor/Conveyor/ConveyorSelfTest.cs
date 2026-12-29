@@ -40,8 +40,9 @@ namespace CoalMineVR.Conveyor.Editor
             yield return LumpShapes(shapes);
             yield return BeltFits();
             foreach ((string, bool, string) result in LongRun(shapes)) yield return result;
-            yield return Seating(shapes);
+            yield return Seating("Lumps rest on the belt", shapes);
             yield return TightLoading(shapes);
+            foreach ((string, bool, string) result in LowQuality(shapes)) yield return result;
             foreach ((string, bool, string) result in DriveChecks()) yield return result;
             yield return Extremes(shapes);
         }
@@ -143,7 +144,7 @@ namespace CoalMineVR.Conveyor.Editor
         }
 
         /// <summary>The lowest contact of every lump is exactly on the belt: no gap below it and no cut into it.</summary>
-        private static (string, bool, string) Seating(Vector3[][] shapes)
+        private static (string, bool, string) Seating(string name, Vector3[][] shapes)
         {
             CoalConveyorSettings s = new CoalConveyorSettings();
             BeltShape belt = BeltShape.Fit(s.beltWidth, s.sideOffset, SpaceWidth);
@@ -171,8 +172,40 @@ namespace CoalMineVR.Conveyor.Editor
                     deepest = Mathf.Min(deepest, lowest);
                 }
             }
-            return ("Lumps rest on the belt", seen > 0 && worst < 0.0005f && deepest > -0.003f && outside <= 0f,
+            return (name, seen > 0 && worst < 0.0005f && deepest > -0.003f && outside <= 0f,
                     seen + " lumps, contact error " + (worst * 1000f).ToString("F2") + " mm, " + (-deepest * 1000f).ToString("F2") + " mm where the belt flattens");
+        }
+
+        /// <summary>Half the lumps, with 12 corners each, as CoalConveyor builds them for low quality.</summary>
+        private static IEnumerable<(string, bool, string)> LowQuality(Vector3[][] shapes)
+        {
+            Vector3[][] coarse = new Vector3[shapes.Length][];
+            for (int i = 0; i < coarse.Length; i++)
+            {
+                coarse[i] = new Vector3[CoalLumps.CoarseVertices];
+                Array.Copy(shapes[i], coarse[i], coarse[i].Length);
+            }
+            int highest = 0;
+            foreach (int index in CoalLumps.CoarseFaces) highest = Mathf.Max(highest, index);
+            yield return ("Low quality lumps use only their own corners", highest < CoalLumps.CoarseVertices && CoalLumps.CoarseFaces.Length == 60, CoalLumps.CoarseFaces.Length / 3 + " faces");
+            yield return Seating("Low quality lumps rest on the belt", coarse);
+
+            CoalConveyorSettings s = new CoalConveyorSettings();
+            s.maximumPieces /= 2;
+            CoalFlow flow = NewFlow(s, coarse);
+            flow.Prefill(flow.Density(s.spawnRate, s.beltSpeed));
+            BeltDrive drive = new BeltDrive();
+            drive.Start(true);
+            float gap = float.MaxValue;
+            int fewest = int.MaxValue;
+            for (int frame = 0; frame < 3600; frame++)
+            {
+                Advance(flow, drive, s, FrameTime);
+                fewest = Mathf.Min(fewest, flow.Count - flow.Pooled);
+                if (frame % 5 == 0) gap = Mathf.Min(gap, flow.SmallestGap());
+            }
+            yield return ("Low quality belt stays loaded without overlaps", gap >= CoalFlow.Clearance - 0.001f && fewest > flow.Count / 2,
+                          "at least " + fewest + " of " + flow.Count + " lumps in use, smallest gap " + (gap * 100f).ToString("F2") + " cm");
         }
 
         private static (string, bool, string) TightLoading(Vector3[][] shapes)
