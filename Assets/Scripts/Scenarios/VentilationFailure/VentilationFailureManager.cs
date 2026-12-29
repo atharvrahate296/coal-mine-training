@@ -19,7 +19,19 @@ namespace CoalMineVR.Scenarios.VentilationFailure
         public const string ScenarioId = "vent_failure";
         public const string SessionCode = "S03_VENT_FAILURE";
 
-        [SerializeField] private string traineeId = "EMP-0000";
+        // Optional inspector override. When left empty the trainee id is read from the same
+        // PlayerPrefs key BackendSync uses, so this manager does not depend on BackendSync.
+        [SerializeField] private string traineeId = "";
+
+        private const string PrefTraineeId = "CMVR_TraineeId";
+        private const string DefaultTraineeId = "EMP-1042";
+
+        private string ResolveTraineeId()
+        {
+            return !string.IsNullOrEmpty(traineeId)
+                ? traineeId
+                : PlayerPrefs.GetString(PrefTraineeId, DefaultTraineeId);
+        }
 
         private ScenarioDefinition definition;
         private ScenarioSessionState sessionState;
@@ -159,7 +171,7 @@ namespace CoalMineVR.Scenarios.VentilationFailure
             timer.Stop();
             finished = true;
 
-            ScenarioReport report = ScenarioReport.Build(definition, traineeId, sessionState, duration);
+            ScenarioReport report = ScenarioReport.Build(definition, ResolveTraineeId(), sessionState, duration);
 
             // Persist locally first so a backend/network failure never loses the record.
             ScenarioStorage.SaveReport(Application.persistentDataPath, report);
