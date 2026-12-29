@@ -7,7 +7,7 @@ using TMPro;
 namespace CoalMineVR.Scenarios.UI
 {
     /// <summary>
-    /// Everything the trainee sees at a station: panel, phase lamps, pedestal model, floor and lights.
+    /// The trainee's workplace at a station: panel, phase lamps, pedestal model and lights.
     /// Builds each screen from the definition. It has no flow and no input, so ScenarioView (in Play)
     /// and the Editor preview window show exactly the same objects.
     /// </summary>
@@ -32,16 +32,19 @@ namespace CoalMineVR.Scenarios.UI
         public ScenarioPedestal Pedestal { get; }
 
         /// <param name="preview">True when shown by an Editor window outside Play.</param>
-        public ScenarioUiRig(Transform parent, bool preview = false)
+        /// <param name="plainFloor">Adds a simple floor, for use without a mine environment.</param>
+        public ScenarioUiRig(Transform parent, bool preview = false, bool plainFloor = true)
         {
             kit = new ScenarioUiKit(preview);
             Transform root = kit.NewObject("ScenarioUi", parent);
             Root = root.gameObject;
 
-            // Plain bay floor. M4 replaces it with the mine environments.
-            ScenarioMeshWriter writer = new ScenarioMeshWriter();
-            writer.At(new Vector3(0f, 0f, 12f)).Floor(12f, 36f);
-            kit.NewMesh("BayFloor", root, writer.ToMesh(kit.Assets, "BayFloor"), kit.FloorSurface);
+            if (plainFloor)
+            {
+                ScenarioMeshWriter writer = new ScenarioMeshWriter();
+                writer.At(new Vector3(0f, 0f, 12f)).Floor(12f, 36f);
+                kit.NewMesh("BayFloor", root, writer.ToMesh(kit.Assets, "BayFloor"), kit.FloorSurface);
+            }
 
             station = kit.NewObject("Station", root);
             Panel = new ScenarioPanel3D(kit, station);

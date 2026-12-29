@@ -4,6 +4,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.SceneManagement;
 using CoalMineVR.Scenarios.ElectricalFault;
+using CoalMineVR.Scenarios.Environments;
 using CoalMineVR.Scenarios.RescueTeam;
 using CoalMineVR.Scenarios.UI;
 using CoalMineVR.Scenarios.VentilationFailure;
@@ -12,7 +13,7 @@ namespace CoalMineVR.Scenarios
 {
     /// <summary>
     /// The only component in the ScenarioMode scene. Reads ScenarioLaunchRequest, adds the matching
-    /// manager and its view, and handles leaving the scene.
+    /// manager, mine environment and view, and handles leaving the scene.
     /// </summary>
     public class ScenarioModeBootstrap : MonoBehaviour
     {
@@ -52,7 +53,7 @@ namespace CoalMineVR.Scenarios
 
             // The manager loads its definition in its own Start, so the view cannot miss an event.
             view = gameObject.AddComponent<ScenarioView>();
-            view.Bind(manager, RequestExit, Retry, useGyro, lookSensitivity);
+            view.Bind(manager, ScenarioEnvironment.Create(id, transform), RequestExit, Retry, useGyro, lookSensitivity);
         }
 
         private void Update()

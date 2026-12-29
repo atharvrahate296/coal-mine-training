@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using CoalMineVR.Scenarios.Environments;
 using Object = UnityEngine.Object;
 
 namespace CoalMineVR.Scenarios.UI
@@ -10,16 +11,17 @@ namespace CoalMineVR.Scenarios.UI
     /// <summary>
     /// Shows a scenario in 3D. Listens to the ScenarioManagerBase events and calls its methods; it
     /// holds no scenario logic. The trainee stands at one fixed station per phase, like in Scenario 2:
-    /// the panel closes, the camera glides to the next station, and the panel opens there.
+    /// the panel closes, the camera glides to the next station, and the panel opens there. After an
+    /// answer the panel closes for a moment, so that the trainee sees how the mine reacts.
     /// </summary>
     public sealed class ScenarioView : MonoBehaviour
     {
         private const float CloseSeconds = 0.22f;
         private const float OpenSeconds = 0.32f;
-        private const float GlideSeconds = 0.9f;
+        private const float MinGlideSeconds = 0.9f;
+        private const float GlideMetresPerSecond = 2.5f;
         private const float PressSeconds = 0.14f;
         private const float ResultSeconds = 1.1f;
-        private const float StationSpacing = 3f;
 
         // The eye sits in front of and above the neck, so turning the head shifts it a little and the
         // depth layers of the panel move against each other.
@@ -29,6 +31,7 @@ namespace CoalMineVR.Scenarios.UI
         private Action exit, retry;
         private Camera cam;
         private ScenarioUiRig rig;
+        private ScenarioEnvironment environment;
         private ScenarioInput input;
         private ScenarioOverlay overlay;
         private readonly List<Object> sceneAssets = new List<Object>();
@@ -37,28 +40,29 @@ namespace CoalMineVR.Scenarios.UI
         private bool running;
         private int station;
         private Vector3 eyeFrom, eyeTo;
-        private float yawFrom, yawTo, glide = 1f;
+        private float glide = 1f, glideSeconds = MinGlideSeconds;
+        private bool rigTravels;
         private int lastWidth, lastHeight;
 
         /// <summary>Call right after adding the manager, before its Start loads the definition.</summary>
-        public void Bind(ScenarioManagerBase scenarioManager, Action onExit, Action onRetry, bool useGyro, float lookSensitivity)
+        /// <param name="mine">The mine around the panel. The view owns it from here on.</param>
+        public void Bind(ScenarioManagerBase scenarioManager, ScenarioEnvironment mine, Action onExit, Action onRetry, bool useGyro, float lookSensitivity)
         {
             manager = scenarioManager;
+            environment = mine;
             exit = onExit;
             retry = onRetry;
 
             SetUpCamera();
-            rig = new ScenarioUiRig(transform);
+            rig = new ScenarioUiRig(transform, false, false);
             rig.SetOpen(0f);
             overlay = new ScenarioOverlay(transform, onExit, () => input.Recenter());
             input = new ScenarioInput(cam, overlay.Contains, useGyro, lookSensitivity);
             input.Selected += OnSelected;
             FitScreen();
 
-            StationPose(0, out eyeTo, out yawTo);
-            eyeFrom = eyeTo;
-            yawFrom = yawTo;
-            rig.PlaceAt(eyeTo, yawTo);
+            eyeFrom = eyeTo = environment.Station(0);
+            rig.PlaceAt(eyeTo, 0f);
 
             manager.DefinitionLoaded += OnDefinitionLoaded;
             manager.LoadFailed += OnLoadFailed;
@@ -83,6 +87,7 @@ namespace CoalMineVR.Scenarios.UI
             if (input != null) input.Dispose();
             if (overlay != null) overlay.Dispose();
             if (rig != null) rig.Dispose();
+            if (environment != null) environment.Dispose();
             foreach (Object asset in sceneAssets) ScenarioUiKit.Release(asset);
             sceneAssets.Clear();
         }
@@ -93,38 +98,19 @@ namespace CoalMineVR.Scenarios.UI
         }
 
         // ------------------------------------------------------------------
-        //  Stations and camera
+        //  Camera
         // ------------------------------------------------------------------
-        /// <summary>
-        /// Station 0 is the intro, 1 to n the phases, n + 1 the results. A straight row for now; M4 can
-        /// move them to suit each environment.
-        /// </summary>
-        private static void StationPose(int index, out Vector3 eye, out float yaw)
-        {
-            eye = new Vector3(0f, ScenarioUiRig.EyeHeight, index * StationSpacing);
-            yaw = 0f;
-        }
-
         private void SetUpCamera()
         {
             cam = Camera.main; // the bootstrap makes sure there is one
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = ScenarioUiRig.Background;
             cam.nearClipPlane = 0.05f;
             cam.fieldOfView = ScenarioUiRig.FieldOfView;
 
-            // Same underground light as Scenario 2.
+            // The environment sets the haze and ambient light in every frame.
             foreach (GameObject item in SceneManager.GetActiveScene().GetRootGameObjects())
                 foreach (Light light in item.GetComponentsInChildren<Light>(true))
                     if (light.type == LightType.Directional) light.enabled = false;
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.14f, 0.15f, 0.17f);
-            RenderSettings.ambientEquatorColor = new Color(0.115f, 0.12f, 0.13f);
-            RenderSettings.ambientGroundColor = new Color(0.06f, 0.055f, 0.05f);
-            RenderSettings.fog = true;
-            RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogColor = ScenarioUiRig.Background;
-            RenderSettings.fogDensity = 0.06f;
             CmvrCaveKit.ApplyUndergroundReflections(sceneAssets, new Color(0.40f, 0.36f, 0.30f), new Color(0.03f, 0.03f, 0.035f), 0.8f);
         }
 
@@ -149,12 +135,15 @@ namespace CoalMineVR.Scenarios.UI
         private void LateUpdate()
         {
             if (rig == null) return;
-            glide = Mathf.Min(1f, glide + Time.unscaledDeltaTime / GlideSeconds);
-            float eased = Mathf.SmoothStep(0f, 1f, glide);
-            Quaternion body = Quaternion.Euler(0f, Mathf.LerpAngle(yawFrom, yawTo, eased), 0f);
+            float deltaTime = Time.unscaledDeltaTime;
+            glide = Mathf.Min(1f, glide + deltaTime / glideSeconds);
+            Vector3 body = Vector3.Lerp(eyeFrom, eyeTo, Mathf.SmoothStep(0f, 1f, glide));
             Quaternion look = Quaternion.Euler(input.Pitch, input.Yaw, 0f);
-            Vector3 eye = Vector3.Lerp(eyeFrom, eyeTo, eased) + body * (look * NeckToEye - NeckToEye);
-            cam.transform.SetPositionAndRotation(eye, body * look);
+            cam.transform.SetPositionAndRotation(body + look * NeckToEye - NeckToEye, look);
+
+            if (rigTravels) rig.PlaceAt(body, 0f); // hidden, but its lights light the way
+            environment.Tick(deltaTime, cam);
+            environment.ApplyAtmosphere(cam);
         }
 
         // ------------------------------------------------------------------
@@ -162,35 +151,36 @@ namespace CoalMineVR.Scenarios.UI
         // ------------------------------------------------------------------
         private void OnDefinitionLoaded(ScenarioDefinition definition)
         {
-            Enqueue(ShowScreen(0, () => rig.ShowIntro(definition)));
+            Enqueue(ShowScreen(0, ScenarioStory.Intro, () => rig.ShowIntro(definition)));
         }
 
         private void OnLoadFailed(string error)
         {
-            Enqueue(ShowScreen(0, () => rig.ShowLoadError(error)));
+            Enqueue(ShowScreen(0, null, () => rig.ShowLoadError(error)));
         }
 
         private void OnPhaseStarted(ScenarioPhase phase, int index)
         {
-            Enqueue(ShowScreen(index + 1, () => rig.ShowInstruction(manager.Definition, index)));
+            Enqueue(ShowScreen(index + 1, phase.id, () => rig.ShowInstruction(manager.Definition, index)));
         }
 
         private void OnCheckShown(ScenarioCheck check)
         {
             int index = manager.PhaseIndex;
-            Enqueue(ShowScreen(index + 1, () => rig.ShowQuestion(manager.Definition, index, check, manager.OptionsInDisplayOrder(check))));
+            Enqueue(ShowScreen(index + 1, null, () => rig.ShowQuestion(manager.Definition, index, check, manager.OptionsInDisplayOrder(check))));
         }
 
         private void OnFeedbackShown(ScenarioAnswerFeedback feedback)
         {
             int index = manager.PhaseIndex;
             Enqueue(ShowAnswerResult(feedback));
-            Enqueue(ShowScreen(index + 1, () => rig.ShowFeedback(manager.Definition, index, feedback)));
+            Enqueue(ShowReaction(feedback));
+            Enqueue(ShowScreen(index + 1, null, () => rig.ShowFeedback(manager.Definition, index, feedback)));
         }
 
         private void OnFinished(ScenarioReport report)
         {
-            Enqueue(ShowScreen(manager.Definition.phases.Count + 1, () => rig.ShowResults(manager.Definition, report)));
+            Enqueue(ShowScreen(manager.Definition.phases.Count + 1, ScenarioStory.Results, () => rig.ShowResults(manager.Definition, report)));
         }
 
         // ------------------------------------------------------------------
@@ -236,22 +226,27 @@ namespace CoalMineVR.Scenarios.UI
             running = false;
         }
 
-        private IEnumerator ShowScreen(int targetStation, Action build)
+        /// <param name="phaseToEnter">Phase whose start the mine shows now, or null to leave the mine as it is.</param>
+        private IEnumerator ShowScreen(int targetStation, string phaseToEnter, Action build)
         {
             if (rig.Open > 0f) yield return Fade(1f, 0f, CloseSeconds);
+            float wait = phaseToEnter != null ? environment.EnterPhase(phaseToEnter) : 0f;
 
             if (targetStation != station)
             {
                 station = targetStation;
                 eyeFrom = eyeTo;
-                yawFrom = yawTo;
-                StationPose(station, out eyeTo, out yawTo);
+                eyeTo = environment.Station(station);
+                glideSeconds = Mathf.Max(MinGlideSeconds, (eyeTo - eyeFrom).magnitude / GlideMetresPerSecond);
                 glide = 0f;
+                rigTravels = true;
                 input.Recenter();
-                yield return Wait(GlideSeconds * 0.6f); // the panel opens while the camera slows down
+                wait = Mathf.Max(wait, glideSeconds * 0.9f); // the panel opens while the camera comes to rest
             }
+            yield return Wait(wait);
 
-            rig.PlaceAt(eyeTo, yawTo);
+            rigTravels = false;
+            rig.PlaceAt(eyeTo, 0f);
             build();
             input.SetTargets(rig.Panel.Buttons);
             yield return Fade(0f, 1f, OpenSeconds);
@@ -270,6 +265,14 @@ namespace CoalMineVR.Scenarios.UI
                                   : ScenarioButtonState.Incorrect);
             }
             yield return Wait(ResultSeconds);
+        }
+
+        // The panel makes room for the mine. Afterwards the feedback screen explains the correct action.
+        private IEnumerator ShowReaction(ScenarioAnswerFeedback feedback)
+        {
+            yield return Fade(1f, 0f, CloseSeconds);
+            input.Recenter();
+            yield return Wait(environment.React(feedback.correct, feedback.criticalError));
         }
 
         private IEnumerator Fade(float from, float to, float seconds)
