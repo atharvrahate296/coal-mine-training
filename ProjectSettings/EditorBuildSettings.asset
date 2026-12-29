@@ -17,6 +17,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/BlastingMode.unity
     guid: 807812b95dee8b948802674649090475
+  - enabled: 1
+    path: Assets/Scenes/ScenarioMode.unity
+    guid: 0e81b241ed0085042aa15fd225e96564
   m_configObjects:
     UnityEditor.XR.ARCore.ARCoreSettings: {fileID: 11400000, guid: 84c5091cc0dfc8b4c97a7283d75345b0, type: 2}
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
