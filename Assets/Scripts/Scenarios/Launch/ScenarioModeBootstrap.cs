@@ -36,6 +36,8 @@ namespace CoalMineVR.Scenarios
         private void Start()
         {
             Time.timeScale = 1f;
+            Application.targetFrameRate = 60; // Android runs at 30 otherwise. Same two settings as in Scenarios 1 and 2.
+            Screen.sleepTimeout = SleepTimeout.NeverSleep;
             Screen.orientation = ScreenOrientation.Portrait; // same as the main menu and Scenario 2
             EnsureCamera();
             EnsureEventSystem();

@@ -36,10 +36,11 @@ namespace CoalMineVR.Scenarios.UI
         internal List<Object> Assets => assets;
 
         private readonly Mesh[] icons = new Mesh[4];
+        private Texture2D dot; // shared by all glows
 
         // Model and frame surfaces
         internal readonly Material Metal, Steel, Dark, AmberPaint, RedPaint, GreyPaint, Rubber, Fabric, Brass, Visor, Cloth;
-        internal readonly Material CoreRed, CoreBlue, ScreenGlow, Coal, FloorSurface;
+        internal readonly Material CoreRed, CoreBlue, ScreenGlow, Coal;
         internal readonly Material PlainText;
 
         /// <param name="preview">True for objects shown by an Editor window, which must never be saved.</param>
@@ -62,7 +63,6 @@ namespace CoalMineVR.Scenarios.UI
             CoreBlue = Lit("CoreBlue", new Color(0.10f, 0.28f, 0.68f), 0.4f, 0f);
             ScreenGlow = Unlit("InstrumentScreen", new Color(0.30f, 0.78f, 0.70f));
             Coal = CmvrCaveKit.Pbr(assets, "ScenarioCoal", CmvrCaveKit.LoadGeology("BandedCoal"), Color.white, 1.5f, 0.45f, 1f, false);
-            FloorSurface = BuildFloorSurface();
             PlainText = NewTextMaterial("ScenarioText");
         }
 
@@ -103,8 +103,8 @@ namespace CoalMineVR.Scenarios.UI
         /// <summary>Additive light, shaped by vertex color or by a soft dot texture.</summary>
         internal Material Glow(string name, Color color, bool softDot)
         {
-            Texture texture = softDot ? CmvrCaveKit.SoftDot(assets, 64, 2f) : null;
-            return CmvrCaveKit.Additive(assets, name, texture, color);
+            if (softDot && dot == null) dot = CmvrCaveKit.SoftDot(assets, 64, 2f);
+            return CmvrCaveKit.Additive(assets, name, softDot ? dot : null, color);
         }
 
         /// <summary>Own copy of the font material, so that one color change fades all text using it.</summary>
@@ -120,7 +120,8 @@ namespace CoalMineVR.Scenarios.UI
             return CmvrCaveKit.Track(track ?? assets, material);
         }
 
-        private Material BuildFloorSurface()
+        /// <summary>Worn plate for the plain floor. Its textures take time to build, so only make it when it is used.</summary>
+        internal Material NewFloorSurface()
         {
             // One tile is 1 m: worn plate with dark joints.
             CmvrCaveKit.Surface surface = CmvrCaveKit.MakeSurface(assets, "BayFloor", 128, 2f,
@@ -158,6 +159,25 @@ namespace CoalMineVR.Scenarios.UI
             renderer.receiveShadows = false;
             renderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
             return item;
+        }
+
+        /// <summary>One mesh moved by several objects.</summary>
+        /// <param name="bounds">Room for every pose, in the space of the new object's parent.</param>
+        internal SkinnedMeshRenderer NewSkinnedMesh(string name, Transform parent, Mesh mesh, Material material, Transform[] bones, Bounds bounds)
+        {
+            SkinnedMeshRenderer renderer = NewObject(name, parent).gameObject.AddComponent<SkinnedMeshRenderer>();
+            renderer.sharedMesh = mesh;
+            renderer.bones = bones;
+            renderer.rootBone = parent;
+            renderer.localBounds = bounds;
+            renderer.quality = SkinQuality.Bone1;
+            renderer.skinnedMotionVectors = false;
+            renderer.forceMatrixRecalculationPerRender = hideFlags != HideFlags.None; // previews draw outside the normal frame
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            renderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+            return renderer;
         }
 
         /// <param name="size">Letter size (em) in metres.</param>

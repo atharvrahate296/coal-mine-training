@@ -4,7 +4,7 @@ using TMPro;
 
 namespace CoalMineVR.Scenarios.UI
 {
-    public enum ScenarioAction { Start, Continue, Answer, Retry, Menu }
+    public enum ScenarioAction { Start, Continue, Answer, Retry, Menu, Quality }
 
     public enum ScenarioButtonState { Idle, Hover, Pressed, Disabled, Correct, Incorrect, Critical }
 

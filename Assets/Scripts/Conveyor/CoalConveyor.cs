@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using CoalMineVR.Scenarios;
 using Object = UnityEngine.Object;
 
 namespace CoalMineVR.Conveyor
@@ -16,7 +17,7 @@ namespace CoalMineVR.Conveyor
         public float beltSpeed = 1f;
         [Range(0f, 20f), Tooltip("Lumps loaded per second. Loading waits when there is no free space or no free lump.")]
         public float spawnRate = 5f;
-        [Range(10, 150), Tooltip("Size of the lump pool. The number of lump objects never changes while running.")]
+        [Range(10, 150), Tooltip("Size of the lump pool. The number of lump objects never changes while running. Low quality uses half.")]
         public int maximumPieces = 90;
         [Range(0.3f, 0.6f), Tooltip("Belt width in metres. Narrowed automatically if it does not fit beside the walkway.")]
         public float beltWidth = 0.5f;
@@ -185,6 +186,9 @@ namespace CoalMineVR.Conveyor
 
         /// <summary>Three vertex indices per face, shared by all lumps.</summary>
         public static readonly int[] Faces;
+        /// <summary>The same without the subdivision, for low quality. Uses only the first vertices of a shape.</summary>
+        public static readonly int[] CoarseFaces;
+        public const int CoarseVertices = 12;
         private static readonly Vector3[] Directions;
 
         static CoalLumps()
@@ -201,6 +205,8 @@ namespace CoalMineVR.Conveyor
                 0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8,
                 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1
             };
+
+            CoarseFaces = coarse;
 
             Dictionary<int, int> middles = new Dictionary<int, int>();
             List<int> fine = new List<int>();
@@ -768,7 +774,7 @@ namespace CoalMineVR.Conveyor
         /// </summary>
         private void Roller(Vector3 centre, Vector3 axis, float rollerLength, float turn)
         {
-            const int sides = 12;
+            int sides = ScenarioQuality.IsLow ? 8 : 12;
             CmvrCaveKit.MeshBuilder b = Builder(Part.Rollers, centre.z);
             Vector3 up = Vector3.Cross(Vector3.forward, axis);
             if (up.y < 0f) up = -up;
@@ -1079,6 +1085,7 @@ namespace CoalMineVR.Conveyor
         private ParticleSystem loadingDust, dischargeDust;
         private Sizes built, wanted;
         private float rebuildTimer;
+        private float amount = 1f; // share of the lumps and the dust, from the quality level
 
         private AudioSource sound;
         private float lampPower = 1f;
@@ -1121,6 +1128,7 @@ namespace CoalMineVR.Conveyor
             conveyor.library = library;
             conveyor.dustMaterial = dustMaterial;
             conveyor.listener = listener;
+            conveyor.amount = ScenarioQuality.Amount;
             conveyor.BuildSurfaces();
             conveyor.BuildSound();
             conveyor.Rebuild(settings());
@@ -1248,7 +1256,7 @@ namespace CoalMineVR.Conveyor
         private void UpdateDust(ParticleSystem dust)
         {
             ParticleSystem.EmissionModule emission = dust.emission;
-            emission.rateOverTimeMultiplier = DustPerSecond * Mathf.Min(drive.Speed, 1.5f);
+            emission.rateOverTimeMultiplier = DustPerSecond * amount * Mathf.Min(drive.Speed, 1.5f);
             if (drive.Speed > 0f && !dust.isPlaying) dust.Play();
         }
 
@@ -1321,7 +1329,7 @@ namespace CoalMineVR.Conveyor
 
         private void BuildPieces(CoalConveyorSettings s, BeltShape belt)
         {
-            flow = new CoalFlow(Mathf.Clamp(s.maximumPieces, 10, 150), body.HeadZ - ConveyorBody.LoadZ, belt, s.pieceSizeMin, s.pieceSizeMax, lumpShapes);
+            flow = new CoalFlow(Mathf.RoundToInt(Mathf.Clamp(s.maximumPieces, 10, 150) * amount), body.HeadZ - ConveyorBody.LoadZ, belt, s.pieceSizeMin, s.pieceSizeMax, lumpShapes);
             flow.Prefill(flow.Density(s.spawnRate, s.beltSpeed));
 
             pieces = new Transform[flow.Count];
@@ -1461,20 +1469,23 @@ namespace CoalMineVR.Conveyor
 
             lumpShapes = new Vector3[CoalLumps.ShapeCount][];
             lumpMeshes = new Mesh[lumpShapes.Length];
+            bool low = ScenarioQuality.IsLow;
             for (int i = 0; i < lumpShapes.Length; i++)
             {
                 lumpShapes[i] = CoalLumps.Shape(i);
-                lumpMeshes[i] = BuildLump(lumpShapes[i]).ToMesh(assets, "CoalLump" + i);
+                // The shape also seats the lump on the belt, so it must have the same corners as the mesh.
+                if (low) Array.Resize(ref lumpShapes[i], CoalLumps.CoarseVertices);
+                lumpMeshes[i] = BuildLump(lumpShapes[i], low ? CoalLumps.CoarseFaces : CoalLumps.Faces).ToMesh(assets, "CoalLump" + i);
             }
         }
 
         /// <summary>Corners are not shared between faces, so every fracture face stays flat and catches light.</summary>
-        internal static CmvrCaveKit.MeshBuilder BuildLump(Vector3[] shape)
+        internal static CmvrCaveKit.MeshBuilder BuildLump(Vector3[] shape, int[] faces)
         {
             CmvrCaveKit.MeshBuilder b = new CmvrCaveKit.MeshBuilder(1);
-            for (int i = 0; i < CoalLumps.Faces.Length; i += 3)
+            for (int i = 0; i < faces.Length; i += 3)
             {
-                Vector3 p = shape[CoalLumps.Faces[i]], q = shape[CoalLumps.Faces[i + 1]], r = shape[CoalLumps.Faces[i + 2]];
+                Vector3 p = shape[faces[i]], q = shape[faces[i + 1]], r = shape[faces[i + 2]];
                 Vector3 middle = (p + q + r) / 3f;
                 Vector3 side = new Vector3(Mathf.Abs(middle.x), Mathf.Abs(middle.y), Mathf.Abs(middle.z));
                 int first = b.v.Count;

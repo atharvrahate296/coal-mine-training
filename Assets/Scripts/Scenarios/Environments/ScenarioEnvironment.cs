@@ -77,7 +77,7 @@ namespace CoalMineVR.Scenarios.Environments
 
             dustHost = Kit.NewObject("Dust", World);
             Material mote = CmvrCaveKit.Additive(Kit.Assets, "CoalDustMote", Tunnel.Library.soft, new Color(1f, 0.9f, 0.74f, 0.5f)); // as in Scenario 1
-            dust = CmvrCaveKit.DustMotes(dustHost, mote, 110);
+            dust = CmvrCaveKit.DustMotes(dustHost, mote, Mathf.RoundToInt(110 * ScenarioQuality.Amount));
             ParticleSystem.VelocityOverLifetimeModule drift = dust.velocityOverLifetime;
             drift.enabled = true;
             drift.space = ParticleSystemSimulationSpace.World;

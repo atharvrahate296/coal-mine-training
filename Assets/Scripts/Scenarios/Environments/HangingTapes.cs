@@ -22,6 +22,7 @@ namespace CoalMineVR.Scenarios.Environments
 
         private readonly Mesh mesh;
         private readonly Vector3[] points;
+        private bool still;
 
         public HangingTapes(ScenarioUiKit kit, Transform root, Material painted)
         {
@@ -54,6 +55,8 @@ namespace CoalMineVR.Scenarios.Environments
         /// <param name="airflow">0 is still air, 1 is the normal flow.</param>
         public void Move(float airflow, float clock)
         {
+            if (still && airflow <= 0f) return;
+            still = airflow <= 0f;
             int index = 0;
             for (int tape = 0; tape < Tops.Length; tape++)
             {

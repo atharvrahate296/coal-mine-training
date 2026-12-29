@@ -39,11 +39,10 @@ namespace CoalMineVR.Scenarios.Environments
             stretcher.localRotation = Quaternion.Euler(0f, 90f, 0f); // head end inbye
             ScenarioModels.Build(ScenarioModel.Stretcher, Kit, Kit.Assets, stretcher);
 
-            MineWorker.Parts parts = new MineWorker.Parts(Kit.Assets);
-            Mesh teamBody = parts.Body(Kit.Assets, ScenarioUiKit.AmberLight, true);
-            Mesh leaderBody = parts.Body(Kit.Assets, new Color(0.86f, 0.87f, 0.86f), true);
-            for (int i = 0; i < team.Length; i++) team[i] = new MineWorker(Kit, World, parts, i == 0 ? leaderBody : teamBody, Tunnel.Painted);
-            casualty = new MineWorker(Kit, World, parts, parts.Body(Kit.Assets, new Color(0.10f, 0.30f, 0.62f), false), Tunnel.Painted);
+            Mesh teamBody = MineWorker.BuildMesh(Kit.Assets, ScenarioUiKit.AmberLight, true);
+            Mesh leaderBody = MineWorker.BuildMesh(Kit.Assets, new Color(0.86f, 0.87f, 0.86f), true);
+            for (int i = 0; i < team.Length; i++) team[i] = new MineWorker(Kit, World, i == 0 ? leaderBody : teamBody, Tunnel.Painted);
+            casualty = new MineWorker(Kit, World, MineWorker.BuildMesh(Kit.Assets, new Color(0.10f, 0.30f, 0.62f), false), Tunnel.Painted);
 
             // The leader checks the air on the way. No reading is shown.
             team[0].Arms = WorkerArms.HoldingDetector;

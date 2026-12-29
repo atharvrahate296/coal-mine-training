@@ -10,13 +10,16 @@ namespace CoalMineVR.Scenarios.UI
     /// </summary>
     internal sealed class ScenarioMeshWriter
     {
-        private const int CornerSegments = 5;
+        private readonly int cornerSegments = ScenarioQuality.IsLow ? 3 : 5;
 
         private readonly CmvrCaveKit.MeshBuilder builder = new CmvrCaveKit.MeshBuilder(1);
 
         public Matrix4x4 Transform = Matrix4x4.identity;
         /// <summary>Vertex color of the next shapes, for materials that use it. White leaves the material color.</summary>
         public Color Tint = Color.white;
+
+        /// <summary>Number of vertices so far.</summary>
+        public int VertexCount => builder.v.Count;
 
         public ScenarioMeshWriter At(Vector3 position, Vector3 euler = default, float scale = 1f)
         {
@@ -40,7 +43,7 @@ namespace CoalMineVR.Scenarios.UI
         public void Ring(float width, float height, float radius, Vector2[] profile, Color[] colors = null)
         {
             int start = builder.v.Count;
-            int count = 4 * (CornerSegments + 1);
+            int count = 4 * (cornerSegments + 1);
 
             for (int j = 0; j < profile.Length - 1; j++)
             {
@@ -101,7 +104,7 @@ namespace CoalMineVR.Scenarios.UI
         private void Cap(float width, float height, float radius, float inset, float z, Vector3 facing)
         {
             int start = builder.v.Count;
-            int count = 4 * (CornerSegments + 1);
+            int count = 4 * (cornerSegments + 1);
             int center = builder.Vert(new Vector3(0f, 0f, z), Vector2.zero, Tint);
             for (int i = 0; i < count; i++) builder.Vert(Outline(width, height, radius, inset, z, i), Vector2.zero, Tint);
             for (int i = 0; i < count; i++)
@@ -109,16 +112,16 @@ namespace CoalMineVR.Scenarios.UI
             Place(start);
         }
 
-        private static Vector2 CornerNormal(int index)
+        private Vector2 CornerNormal(int index)
         {
-            int corner = index / (CornerSegments + 1), step = index % (CornerSegments + 1);
-            float angle = (corner + (float)step / CornerSegments) * Mathf.PI * 0.5f;
+            int corner = index / (cornerSegments + 1), step = index % (cornerSegments + 1);
+            float angle = (corner + (float)step / cornerSegments) * Mathf.PI * 0.5f;
             return new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
         }
 
-        private static Vector3 Outline(float width, float height, float radius, float inset, float z, int index)
+        private Vector3 Outline(float width, float height, float radius, float inset, float z, int index)
         {
-            int corner = index / (CornerSegments + 1);
+            int corner = index / (cornerSegments + 1);
             Vector2 n = CornerNormal(index);
             float edge = Mathf.Max(radius, inset);          // past the radius the corner is square
             float rest = Mathf.Max(radius - inset, 0f);
@@ -137,6 +140,7 @@ namespace CoalMineVR.Scenarios.UI
         public void Lathe(Vector2[] profile, int sides, bool smooth = false)
         {
             int start = builder.v.Count;
+            sides = ScenarioQuality.Sides(sides);
             int shared = 0;
             if (smooth)
             {
@@ -178,7 +182,7 @@ namespace CoalMineVR.Scenarios.UI
         public void Tube(IList<Vector3> path, float radius, int sides, bool closed = false, float ridge = 1f)
         {
             int start = builder.v.Count;
-            CmvrCaveKit.Sweep(builder, 0, CmvrCaveKit.Circle(sides, radius), false, path, Vector3.up, closed, !closed, Tint,
+            CmvrCaveKit.Sweep(builder, 0, CmvrCaveKit.Circle(ScenarioQuality.Sides(sides), radius), false, path, Vector3.up, closed, !closed, Tint,
                               i => Vector2.one * (i % 2 == 0 ? 1f : ridge));
             Place(start);
         }

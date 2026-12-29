@@ -25,7 +25,7 @@ namespace CoalMineVR.Scenarios.Environments
         private Light sparkLight;
         private AudioSource crackle;
         private float untilBurst = 1f, burst;
-        private int burstCount;
+        private int burstCount, sparksPerBurst;
 
         internal override MineTunnelOptions Options => new MineTunnelOptions { startZ = -3.5f, endZ = 16.5f, seed = 512 };
         protected override float[] StationZ { get; } = { 0f, 2.6f, 4f, 4.6f, 4.6f, 2.6f, 2.6f };
@@ -43,8 +43,7 @@ namespace CoalMineVR.Scenarios.Environments
             BuildBoard();
             BuildSparks(cable + V(-0.06f, 0.05f, -0.12f) * CableScale);
 
-            MineWorker.Parts parts = new MineWorker.Parts(Kit.Assets);
-            electrician = new MineWorker(Kit, World, parts, parts.Body(Kit.Assets, new Color(0.10f, 0.30f, 0.62f), false), Tunnel.Painted);
+            electrician = new MineWorker(Kit, World, MineWorker.BuildMesh(Kit.Assets, new Color(0.10f, 0.30f, 0.62f), false), Tunnel.Painted);
             walk.Place(ElectricianWaits, 180f);
         }
 
@@ -174,6 +173,7 @@ namespace CoalMineVR.Scenarios.Environments
             main.gravityModifier = 0.6f;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.maxParticles = 40;
+            sparksPerBurst = Mathf.RoundToInt(22 * ScenarioQuality.Amount);
             ParticleSystem.EmissionModule emission = sparks.emission;
             emission.enabled = false; // only bursts, see Animate
             ParticleSystem.ShapeModule shape = sparks.shape;
@@ -226,7 +226,7 @@ namespace CoalMineVR.Scenarios.Environments
                     // Seconds apart, so it is never a flicker.
                     untilBurst = 2.2f + 1.8f * CmvrCaveKit.Hash01(burstCount++, 3, 77);
                     burst = 1f;
-                    sparks.Emit(22);
+                    sparks.Emit(sparksPerBurst);
                     if (!Preview) crackle.Play();
                 }
             }

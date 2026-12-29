@@ -43,7 +43,7 @@ namespace CoalMineVR.Scenarios.UI
             {
                 ScenarioMeshWriter writer = new ScenarioMeshWriter();
                 writer.At(new Vector3(0f, 0f, 12f)).Floor(12f, 36f);
-                kit.NewMesh("BayFloor", root, writer.ToMesh(kit.Assets, "BayFloor"), kit.FloorSurface);
+                kit.NewMesh("BayFloor", root, writer.ToMesh(kit.Assets, "BayFloor"), kit.NewFloorSurface());
             }
 
             station = kit.NewObject("Station", root);
@@ -135,9 +135,10 @@ namespace CoalMineVR.Scenarios.UI
 
         public void Tick(float deltaTime)
         {
+            if (lamps != null) lamps.Tick(deltaTime, Open); // also when closed, for the last step of the fade
+            if (Open <= 0f) return; // the panel and the pedestal are hidden
             Panel.Tick(deltaTime);
             Pedestal.Tick(deltaTime);
-            if (lamps != null) lamps.Tick(deltaTime, Open);
         }
 
         /// <summary>Finishes every movement at once, for still previews.</summary>
@@ -163,7 +164,8 @@ namespace CoalMineVR.Scenarios.UI
             Panel.Text("TO PASS", 0.030f, ScenarioUiKit.AmberLight, true, 0.010f);
             Panel.Text("Score at least " + Percent(definition.passMark) + " over " + definition.checks.Count +
                        " questions. A wrong answer to a critical question fails the drill.", 0.042f, ScenarioUiKit.OffWhite, false, 0.044f);
-            Panel.Button("START", ScenarioAction.Start);
+            Panel.Button("START", ScenarioAction.Start, true, 0, 2);
+            Panel.Button(ScenarioQuality.IsLow ? "QUALITY: LOW" : "QUALITY: HIGH", ScenarioAction.Quality, false, 1, 2);
             End(definition, null, false);
         }
 

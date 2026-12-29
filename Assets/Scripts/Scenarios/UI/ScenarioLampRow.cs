@@ -18,6 +18,7 @@ namespace CoalMineVR.Scenarios.UI
         private readonly Material housing;
         private readonly Material text;
         private readonly Material[] lens, halo;
+        private readonly Renderer[] haloRenderers;
         private readonly TextMeshPro[] numbers;
         private readonly float[] level;
         private int current = -1;
@@ -30,6 +31,7 @@ namespace CoalMineVR.Scenarios.UI
             text = kit.NewTextMaterial("LampText");
             lens = new Material[count];
             halo = new Material[count];
+            haloRenderers = new Renderer[count];
             numbers = new TextMeshPro[count];
             level = new float[count];
 
@@ -70,7 +72,7 @@ namespace CoalMineVR.Scenarios.UI
                 lens[i].EnableKeyword("_EMISSION");
                 halo[i] = CmvrCaveKit.Track(kit.Assets, new Material(haloSource));
                 kit.NewMesh("Lens " + (i + 1), root, domeMesh, lens[i], position + Vector3.back * 0.004f);
-                kit.NewMesh("Halo " + (i + 1), root, haloMesh, halo[i], position + Vector3.back * 0.024f);
+                haloRenderers[i] = kit.NewMesh("Halo " + (i + 1), root, haloMesh, halo[i], position + Vector3.back * 0.024f).GetComponent<Renderer>();
                 numbers[i] = kit.NewText(root, (i + 1).ToString(), 0.030f, Color.white, true, TextAlignmentOptions.Center, text);
                 ScenarioUiKit.PlaceText(numbers[i], position + Vector3.back * 0.027f, 0.05f, 0.05f);
             }
@@ -121,6 +123,7 @@ namespace CoalMineVR.Scenarios.UI
                 Color glow = ScenarioUiKit.Amber;
                 glow.a = light * open * (i == current ? 0.55f : 0.28f);
                 CmvrCaveKit.SetColor(halo[i], glow);
+                haloRenderers[i].enabled = glow.a > 0.002f; // a dark lamp needs no glow
                 Color number = level[i] > 0.5f ? ScenarioUiKit.Graphite : ScenarioUiKit.Muted;
                 if (numbers[i].color != number) numbers[i].color = number;
             }

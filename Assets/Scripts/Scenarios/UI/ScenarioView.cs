@@ -54,15 +54,10 @@ namespace CoalMineVR.Scenarios.UI
             retry = onRetry;
 
             SetUpCamera();
-            rig = new ScenarioUiRig(transform, false, false);
-            rig.SetOpen(0f);
+            BuildRig();
             overlay = new ScenarioOverlay(transform, onExit, () => input.Recenter());
             input = new ScenarioInput(cam, overlay.Contains, useGyro, lookSensitivity);
             input.Selected += OnSelected;
-            FitScreen();
-
-            eyeFrom = eyeTo = environment.Station(0);
-            rig.PlaceAt(eyeTo, 0f);
 
             manager.DefinitionLoaded += OnDefinitionLoaded;
             manager.LoadFailed += OnLoadFailed;
@@ -70,6 +65,16 @@ namespace CoalMineVR.Scenarios.UI
             manager.CheckShown += OnCheckShown;
             manager.FeedbackShown += OnFeedbackShown;
             manager.Finished += OnFinished;
+        }
+
+        private void BuildRig()
+        {
+            rig = new ScenarioUiRig(transform, false, false);
+            rig.SetOpen(0f);
+            lastWidth = 0;
+            FitScreen();
+            eyeFrom = eyeTo = environment.Station(0);
+            rig.PlaceAt(eyeTo, 0f);
         }
 
         private void OnDestroy()
@@ -203,6 +208,10 @@ namespace CoalMineVR.Scenarios.UI
                 case ScenarioAction.Answer: manager.AnswerCheck(manager.CurrentCheck.id, button.Value); break;
                 case ScenarioAction.Retry: retry(); break;
                 case ScenarioAction.Menu: exit(); break;
+                case ScenarioAction.Quality:
+                    Enqueue(SwitchQuality());
+                    Enqueue(ShowScreen(0, ScenarioStory.Intro, () => rig.ShowIntro(manager.Definition)));
+                    break;
             }
 
             // Nothing followed, for example because the menu scene is missing: allow another try.
@@ -273,6 +282,18 @@ namespace CoalMineVR.Scenarios.UI
             yield return Fade(1f, 0f, CloseSeconds);
             input.Recenter();
             yield return Wait(environment.React(feedback.correct, feedback.criticalError));
+        }
+
+        // Only offered before the drill starts. The mine and the panel are built again; the session goes on.
+        private IEnumerator SwitchQuality()
+        {
+            yield return Fade(1f, 0f, CloseSeconds);
+            ScenarioQuality.Level = ScenarioQuality.IsLow ? DetailLevel.High : DetailLevel.Low;
+            rig.Dispose();
+            environment.Dispose();
+            environment = ScenarioEnvironment.Create(manager.DefinitionId, transform);
+            BuildRig();
+            input.SetTargets(rig.Panel.Buttons);
         }
 
         private IEnumerator Fade(float from, float to, float seconds)

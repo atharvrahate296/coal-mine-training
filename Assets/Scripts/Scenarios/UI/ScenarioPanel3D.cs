@@ -32,7 +32,6 @@ namespace CoalMineVR.Scenarios.UI
         private readonly ScenarioUiKit kit;
         private readonly Transform root;
         private readonly Material frame, screen, accent, glow, bolt, text;
-        private readonly Mesh boltMesh;
 
         // Everything below belongs to the screen on display and is replaced by the next one.
         private readonly List<Object> screenAssets = new List<Object>();
@@ -74,15 +73,6 @@ namespace CoalMineVR.Scenarios.UI
             accent = kit.Unlit("PanelAccent", Color.black);
             glow = kit.Glow("PanelGlow", Color.clear, false);
             text = kit.NewTextMaterial("PanelText");
-
-            ScenarioMeshWriter writer = new ScenarioMeshWriter();
-            writer.At(Vector3.zero, new Vector3(-90f, 0f, 0f)); // up becomes towards the trainee
-            writer.Lathe(new[] { new Vector2(0.0175f, 0f), new Vector2(0.0175f, 0.003f), new Vector2(0.0125f, 0.004f) }, 16);
-            writer.Lathe(new[]
-            {
-                new Vector2(0.0125f, 0.003f), new Vector2(0.0125f, 0.010f), new Vector2(0.0105f, 0.012f), new Vector2(0f, 0.012f)
-            }, 6);
-            boltMesh = writer.ToMesh(kit.Assets, "PanelBolt");
         }
 
         // ------------------------------------------------------------------
@@ -344,11 +334,20 @@ namespace CoalMineVR.Scenarios.UI
             }, fade);
             kit.NewMesh("Glow", content, writer.ToMesh(screenAssets, "PanelGlow"), glow);
 
+            // Corner bolts, all four in one mesh
             float x = Width * 0.5f - 0.031f, y = Height * 0.5f - 0.031f;
-            kit.NewMesh("Bolt", content, boltMesh, bolt, new Vector3(-x, y, -0.045f));
-            kit.NewMesh("Bolt", content, boltMesh, bolt, new Vector3(x, y, -0.045f));
-            kit.NewMesh("Bolt", content, boltMesh, bolt, new Vector3(-x, -y, -0.045f));
-            kit.NewMesh("Bolt", content, boltMesh, bolt, new Vector3(x, -y, -0.045f));
+            writer = new ScenarioMeshWriter();
+            foreach (float side in new[] { -1f, 1f })
+                foreach (float end in new[] { -1f, 1f })
+                {
+                    writer.At(new Vector3(side * x, end * y, -0.045f), new Vector3(-90f, 0f, 0f)); // up becomes towards the trainee
+                    writer.Lathe(new[] { new Vector2(0.0175f, 0f), new Vector2(0.0175f, 0.003f), new Vector2(0.0125f, 0.004f) }, 16);
+                    writer.Lathe(new[]
+                    {
+                        new Vector2(0.0125f, 0.003f), new Vector2(0.0125f, 0.010f), new Vector2(0.0105f, 0.012f), new Vector2(0f, 0.012f)
+                    }, 6);
+                }
+            kit.NewMesh("Bolts", content, writer.ToMesh(screenAssets, "PanelBolts"), bolt);
         }
 
         // ------------------------------------------------------------------

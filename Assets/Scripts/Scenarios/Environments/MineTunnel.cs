@@ -60,7 +60,7 @@ namespace CoalMineVR.Scenarios.Environments
             lens = kit.Unlit("RoofLampLens", LensOn);
             Statics = kit.NewObject("Statics", root);
             Dresser = new CmvrCaveKit.Dresser(assets, Library, Statics);
-            for (int i = 0; i < rocks.Length; i++) rocks[i] = CmvrCaveKit.Rock(assets, options.seed + i * 17, 6);
+            for (int i = 0; i < rocks.Length; i++) rocks[i] = CmvrCaveKit.Rock(assets, options.seed + i * 17, ScenarioQuality.IsLow ? 4 : 6);
 
             shell = new CmvrCaveKit.Tunnel
             {
@@ -69,6 +69,7 @@ namespace CoalMineVR.Scenarios.Environments
                 halfWidth = HalfWidth,
                 crownY = RoofHeight + 0.12f,
                 seed = options.seed,
+                step = ScenarioQuality.IsLow ? 0.35f : 0.25f,
                 capStart = true,
                 capEnd = true,
                 drainOffset = -2f,
@@ -184,7 +185,7 @@ namespace CoalMineVR.Scenarios.Environments
             Model("Geology/FracturedCoalRib", Library.coalM, new Vector3(HalfWidth - 0.02f, 0.02f, options.startZ + length * 0.42f), Vector3.zero);
             Model("Geology/ThinCoalSeam", Library.coalM, new Vector3(-HalfWidth, 0.95f, options.startZ + length * 0.55f), new Vector3(0f, 180f, 0f));
 
-            int count = Mathf.FloorToInt(length * 1.6f);
+            int count = Mathf.FloorToInt(length * 1.6f * ScenarioQuality.Amount);
             for (int i = 0; i < count; i++)
             {
                 float spread = CmvrCaveKit.Hash01(i, 1, options.seed), width = Mathf.Lerp(0.32f, 0.10f, spread);
