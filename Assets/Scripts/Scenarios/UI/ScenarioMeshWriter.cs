@@ -15,6 +15,8 @@ namespace CoalMineVR.Scenarios.UI
         private readonly CmvrCaveKit.MeshBuilder builder = new CmvrCaveKit.MeshBuilder(1);
 
         public Matrix4x4 Transform = Matrix4x4.identity;
+        /// <summary>Vertex color of the next shapes, for materials that use it. White leaves the material color.</summary>
+        public Color Tint = Color.white;
 
         public ScenarioMeshWriter At(Vector3 position, Vector3 euler = default, float scale = 1f)
         {
@@ -46,8 +48,8 @@ namespace CoalMineVR.Scenarios.UI
                 int first = builder.v.Count;
                 for (int i = 0; i < count; i++)
                 {
-                    builder.Vert(Outline(width, height, radius, a.x, a.y, i), Vector2.zero, colors != null ? colors[j] : Color.white);
-                    builder.Vert(Outline(width, height, radius, b.x, b.y, i), Vector2.zero, colors != null ? colors[j + 1] : Color.white);
+                    builder.Vert(Outline(width, height, radius, a.x, a.y, i), Vector2.zero, colors != null ? colors[j] : Tint);
+                    builder.Vert(Outline(width, height, radius, b.x, b.y, i), Vector2.zero, colors != null ? colors[j + 1] : Tint);
                 }
                 for (int i = 0; i < count; i++)
                 {
@@ -100,8 +102,8 @@ namespace CoalMineVR.Scenarios.UI
         {
             int start = builder.v.Count;
             int count = 4 * (CornerSegments + 1);
-            int center = builder.Vert(new Vector3(0f, 0f, z), Vector2.zero, Color.white);
-            for (int i = 0; i < count; i++) builder.Vert(Outline(width, height, radius, inset, z, i), Vector2.zero, Color.white);
+            int center = builder.Vert(new Vector3(0f, 0f, z), Vector2.zero, Tint);
+            for (int i = 0; i < count; i++) builder.Vert(Outline(width, height, radius, inset, z, i), Vector2.zero, Tint);
             for (int i = 0; i < count; i++)
                 builder.TriFacing(0, center, center + 1 + i, center + 1 + (i + 1) % count, facing);
             Place(start);
@@ -167,7 +169,7 @@ namespace CoalMineVR.Scenarios.UI
             for (int i = 0; i < sides; i++)
             {
                 float angle = (float)i / sides * Mathf.PI * 2f;
-                builder.Vert(new Vector3(Mathf.Cos(angle) * point.x, point.y, Mathf.Sin(angle) * point.x), Vector2.zero, Color.white);
+                builder.Vert(new Vector3(Mathf.Cos(angle) * point.x, point.y, Mathf.Sin(angle) * point.x), Vector2.zero, Tint);
             }
             return first;
         }
@@ -176,7 +178,7 @@ namespace CoalMineVR.Scenarios.UI
         public void Tube(IList<Vector3> path, float radius, int sides, bool closed = false, float ridge = 1f)
         {
             int start = builder.v.Count;
-            CmvrCaveKit.Sweep(builder, 0, CmvrCaveKit.Circle(sides, radius), false, path, Vector3.up, closed, !closed, Color.white,
+            CmvrCaveKit.Sweep(builder, 0, CmvrCaveKit.Circle(sides, radius), false, path, Vector3.up, closed, !closed, Tint,
                               i => Vector2.one * (i % 2 == 0 ? 1f : ridge));
             Place(start);
         }
@@ -196,10 +198,10 @@ namespace CoalMineVR.Scenarios.UI
                 for (int i = 0; i < sides; i++)
                 {
                     int next = (i + 1) % sides;
-                    int a = builder.Vert(rings[r][i], Vector2.zero, Color.white);
-                    int b = builder.Vert(rings[r][next], Vector2.zero, Color.white);
-                    int c = builder.Vert(rings[r + 1][next], Vector2.zero, Color.white);
-                    int d = builder.Vert(rings[r + 1][i], Vector2.zero, Color.white);
+                    int a = builder.Vert(rings[r][i], Vector2.zero, Tint);
+                    int b = builder.Vert(rings[r][next], Vector2.zero, Tint);
+                    int c = builder.Vert(rings[r + 1][next], Vector2.zero, Tint);
+                    int d = builder.Vert(rings[r + 1][i], Vector2.zero, Tint);
                     Vector3 facing = Vector3.Cross(rings[r][next] - rings[r][i] + rings[r + 1][next] - rings[r + 1][i], axis);
                     builder.QuadFacing(0, a, b, c, d, facing);
                 }
@@ -211,8 +213,8 @@ namespace CoalMineVR.Scenarios.UI
 
         private void LoftEnd(Vector3[] ring, Vector3 facing)
         {
-            int center = builder.Vert(Average(ring), Vector2.zero, Color.white);
-            foreach (Vector3 point in ring) builder.Vert(point, Vector2.zero, Color.white);
+            int center = builder.Vert(Average(ring), Vector2.zero, Tint);
+            foreach (Vector3 point in ring) builder.Vert(point, Vector2.zero, Tint);
             for (int i = 0; i < ring.Length; i++)
                 builder.TriFacing(0, center, center + 1 + i, center + 1 + (i + 1) % ring.Length, facing);
         }
@@ -222,10 +224,10 @@ namespace CoalMineVR.Scenarios.UI
         {
             int start = builder.v.Count;
             float x = width * 0.5f, z = length * 0.5f;
-            int a = builder.Vert(new Vector3(-x, 0f, -z), new Vector2(0f, 0f), Color.white);
-            int b = builder.Vert(new Vector3(x, 0f, -z), new Vector2(width, 0f), Color.white);
-            int c = builder.Vert(new Vector3(x, 0f, z), new Vector2(width, length), Color.white);
-            int d = builder.Vert(new Vector3(-x, 0f, z), new Vector2(0f, length), Color.white);
+            int a = builder.Vert(new Vector3(-x, 0f, -z), new Vector2(0f, 0f), Tint);
+            int b = builder.Vert(new Vector3(x, 0f, -z), new Vector2(width, 0f), Tint);
+            int c = builder.Vert(new Vector3(x, 0f, z), new Vector2(width, length), Tint);
+            int d = builder.Vert(new Vector3(-x, 0f, z), new Vector2(0f, length), Tint);
             builder.QuadFacing(0, a, b, c, d, Vector3.up);
             Place(start);
         }
