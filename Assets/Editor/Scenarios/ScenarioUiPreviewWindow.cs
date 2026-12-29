@@ -19,9 +19,9 @@ namespace CoalMineVR.Scenarios.Editor
 
         private enum Screen { Intro, Instruction, Question, FeedbackCorrect, FeedbackIncorrect, CriticalWarning, ResultsPass, ResultsFail }
 
-        private static readonly string[] ScenarioIds = { "vent_failure", "electrical_fault", "rescue_team" };
-        private static readonly string[] ShapeNames = { "Phone portrait (9:19.5)", "Phone portrait (9:16)", "Landscape (16:9)" };
-        private static readonly float[] ShapeAspects = { 9f / 19.5f, 9f / 16f, 16f / 9f };
+        internal static readonly string[] ScenarioIds = { "vent_failure", "electrical_fault", "rescue_team" };
+        internal static readonly string[] ShapeNames = { "Phone portrait (9:19.5)", "Phone portrait (9:16)", "Landscape (16:9)" };
+        internal static readonly float[] ShapeAspects = { 9f / 19.5f, 9f / 16f, 16f / 9f };
 
         private PreviewRenderUtility preview;
         private ScenarioUiRig rig;
@@ -199,12 +199,12 @@ namespace CoalMineVR.Scenarios.Editor
             return null;
         }
 
-        private static ScenarioCheck CheckOf(ScenarioDefinition definition, int phaseIndex)
+        internal static ScenarioCheck CheckOf(ScenarioDefinition definition, int phaseIndex)
         {
             return definition.checks.Find(check => check.id == definition.phases[phaseIndex].checkIds[0]);
         }
 
-        private static ScenarioAnswerFeedback SampleFeedback(ScenarioCheck check, bool correct, bool critical)
+        internal static ScenarioAnswerFeedback SampleFeedback(ScenarioCheck check, bool correct, bool critical)
         {
             return new ScenarioAnswerFeedback
             {
@@ -222,7 +222,7 @@ namespace CoalMineVR.Scenarios.Editor
             return check.options.Find(option => option.id != check.correctOptionId).id;
         }
 
-        private static ScenarioReport SampleReport(ScenarioDefinition definition, Predicate<ScenarioCheck> answeredCorrectly)
+        internal static ScenarioReport SampleReport(ScenarioDefinition definition, Predicate<ScenarioCheck> answeredCorrectly)
         {
             ScenarioSessionState state = new ScenarioSessionState();
             state.Begin();
