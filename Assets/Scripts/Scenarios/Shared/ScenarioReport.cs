@@ -21,6 +21,14 @@ namespace CoalMineVR.Scenarios
         public float durationSeconds;
         public List<ScenarioCheckResult> checkResults = new List<ScenarioCheckResult>();
         public bool passed;
+
+        // Weighted result, copied from the same ScenarioScoring.Score call that sets "passed", so
+        // every place that shows or sends a score agrees with the pass / fail decision.
+        public int earnedPoints;
+        public int totalPoints;
+        public float percentage; // 0 to 1
+        public float passMark;   // 0 to 1
+
         public List<string> criticalCheckIds = new List<string>();
 
         public static ScenarioReport Build(ScenarioDefinition definition, string traineeId,
@@ -60,6 +68,10 @@ namespace CoalMineVR.Scenarios
 
             ScenarioScoring.Outcome outcome = ScenarioScoring.Score(definition, answers);
             report.passed = outcome.passed;
+            report.earnedPoints = outcome.earnedPoints;
+            report.totalPoints = outcome.totalPoints;
+            report.percentage = outcome.percentage;
+            report.passMark = definition.passMark;
             return report;
         }
     }

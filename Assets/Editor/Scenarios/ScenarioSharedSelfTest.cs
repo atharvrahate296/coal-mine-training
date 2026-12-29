@@ -35,6 +35,10 @@ namespace CoalMineVR.Scenarios.Editor
             RunTest(results, "Scoring: just below passMark fails", Test_Scoring_JustBelowPassMarkFails);
             RunTest(results, "Scoring: exactly at passMark with zero critical passes", Test_Scoring_ExactlyAtPassMarkPasses);
 
+            RunTest(results, "Scoring: critical wrong fails even above passMark", Test_Scoring_CriticalWrongAbovePassMarkFails);
+
+            RunTest(results, "Dashboard: values sent agree with the weighted result", Test_Dashboard_MatchesWeightedResult);
+
             RunTest(results, "Timer: expiry", Test_Timer_Expiry);
             RunTest(results, "Timer: pause and resume", Test_Timer_PauseResume);
 
@@ -197,6 +201,74 @@ namespace CoalMineVR.Scenarios.Editor
             return (atExactly075 && outcome.passed && !outcome.hasCriticalError)
                 ? null
                 : "expected exact pass at passMark, got percentage=" + outcome.percentage + " passed=" + outcome.passed;
+        }
+
+        // Isolates the critical rule: 9 of 10 points is above passMark, so only the critical answer
+        // can cause the fail. The same score with a non-critical mistake must pass.
+        private static string Test_Scoring_CriticalWrongAbovePassMarkFails()
+        {
+            ScenarioDefinition def = MakeValidDefinition();
+            def.checks = new List<ScenarioCheck>
+            {
+                MakeCheck("critical", true, 1, "a"),
+                MakeCheck("minor", false, 1, "a"),
+                MakeCheck("major", false, 8, "a")
+            };
+
+            ScenarioScoring.Outcome criticalWrong = ScenarioScoring.Score(def,
+                new Dictionary<string, string> { { "critical", "b" }, { "minor", "a" }, { "major", "a" } });
+            ScenarioScoring.Outcome minorWrong = ScenarioScoring.Score(def,
+                new Dictionary<string, string> { { "critical", "a" }, { "minor", "b" }, { "major", "a" } });
+
+            if (criticalWrong.percentage <= def.passMark)
+                return "fixture is wrong: percentage " + criticalWrong.percentage + " must be above passMark " + def.passMark;
+            if (criticalWrong.passed || !criticalWrong.hasCriticalError)
+                return "expected fail due to critical error at " + criticalWrong.percentage + ", got passed=" + criticalWrong.passed;
+            if (!Mathf.Approximately(minorWrong.percentage, criticalWrong.percentage) || !minorWrong.passed)
+                return "expected the same score without a critical error to pass, got passed=" + minorWrong.passed;
+            return null;
+        }
+
+        // ------------------------------------------------------------------
+        //  Dashboard payload
+        // ------------------------------------------------------------------
+        private static string Test_Dashboard_MatchesWeightedResult()
+        {
+            foreach (string id in new[] { "vent_failure", "electrical_fault", "rescue_team" })
+            {
+                ScenarioDefinitionLoader.LoadResult loaded = ScenarioDefinitionLoader.Load(id);
+                if (!loaded.Success) return id + " did not load: " + string.Join(" | ", loaded.errors);
+                ScenarioDefinition def = loaded.definition;
+
+                // First critical check wrong, everything else right.
+                ScenarioCheck wrong = def.checks.Find(check => check.critical);
+                ScenarioSessionState state = new ScenarioSessionState();
+                state.Begin();
+                foreach (ScenarioCheck check in def.checks)
+                {
+                    string answer = check != wrong
+                        ? check.correctOptionId
+                        : check.options.Find(option => option.id != check.correctOptionId).id;
+                    state.RecordAnswer(check.id, answer, 1f);
+                }
+                state.Complete();
+
+                ScenarioScoring.Outcome outcome = ScenarioScoring.Score(def, state.AnswersByCheckId());
+                ScenarioBackendReporter.Completion sent = ScenarioBackendReporter.BuildCompletion(
+                    def, ScenarioReport.Build(def, "trainee-1", state, 10f));
+
+                // BackendSync.EndSession computes the dashboard percentage as score / total.
+                if (!Mathf.Approximately((float)sent.earnedPoints / sent.totalPoints, outcome.percentage))
+                    return id + ": sends " + sent.earnedPoints + "/" + sent.totalPoints + ", weighted result is " + outcome.percentage;
+                if (!Mathf.Approximately(sent.passMark, def.passMark))
+                    return id + ": sends passMark " + sent.passMark + ", definition has " + def.passMark;
+                if (sent.passed != outcome.passed) return id + ": pass / fail sent does not match the scoring";
+                if (sent.criticalErrors != 1) return id + ": expected 1 critical error, got " + sent.criticalErrors;
+                if (sent.competencies.Length != def.checks.Count)
+                    return id + ": expected " + def.checks.Count + " competency rows, got " + sent.competencies.Length;
+                if (!sent.summary.Contains(def.title)) return id + ": summary does not name the scenario";
+            }
+            return null;
         }
 
         // ------------------------------------------------------------------
