@@ -39,6 +39,10 @@ namespace CoalMineVR.Scenarios.Editor
 
             RunTest(results, "Dashboard: values sent agree with the weighted result", Test_Dashboard_MatchesWeightedResult);
 
+            RunTest(results, "Shuffle: same attempt gives the same order, no option lost", Test_Shuffle_RepeatableAndComplete);
+            RunTest(results, "Shuffle: the correct answer reaches every position", Test_Shuffle_CorrectAnswerMoves);
+            RunTest(results, "Shuffle: scoring does not depend on the order", Test_Shuffle_DoesNotAffectScoring);
+
             RunTest(results, "Timer: expiry", Test_Timer_Expiry);
             RunTest(results, "Timer: pause and resume", Test_Timer_PauseResume);
 
@@ -267,6 +271,75 @@ namespace CoalMineVR.Scenarios.Editor
                 if (sent.competencies.Length != def.checks.Count)
                     return id + ": expected " + def.checks.Count + " competency rows, got " + sent.competencies.Length;
                 if (!sent.summary.Contains(def.title)) return id + ": summary does not name the scenario";
+            }
+            return null;
+        }
+
+        // ------------------------------------------------------------------
+        //  Answer order
+        // ------------------------------------------------------------------
+        private static readonly string[] PlayableScenarios = { "vent_failure", "electrical_fault", "rescue_team" };
+
+        private static string Test_Shuffle_RepeatableAndComplete()
+        {
+            foreach (string id in PlayableScenarios)
+            {
+                foreach (ScenarioCheck check in ScenarioDefinitionLoader.Load(id).definition.checks)
+                {
+                    List<ScenarioCheckOption> first = ScenarioOptionShuffle.Order(check, id + "|trainee-1|1");
+                    List<ScenarioCheckOption> again = ScenarioOptionShuffle.Order(check, id + "|trainee-1|1");
+                    if (first.Count != check.options.Count) return id + "/" + check.id + ": the number of options changed";
+                    for (int i = 0; i < first.Count; i++)
+                        if (first[i] != again[i]) return id + "/" + check.id + ": the same attempt gave two orders";
+                    foreach (ScenarioCheckOption option in check.options)
+                        if (!first.Contains(option)) return id + "/" + check.id + ": lost option " + option.id;
+                }
+            }
+            return null;
+        }
+
+        private static string Test_Shuffle_CorrectAnswerMoves()
+        {
+            const int attempts = 400;
+            foreach (string id in PlayableScenarios)
+            {
+                foreach (ScenarioCheck check in ScenarioDefinitionLoader.Load(id).definition.checks)
+                {
+                    int[] seen = new int[check.options.Count];
+                    for (int attempt = 1; attempt <= attempts; attempt++)
+                    {
+                        List<ScenarioCheckOption> order = ScenarioOptionShuffle.Order(check, id + "|trainee-1|" + attempt);
+                        seen[order.FindIndex(option => option.id == check.correctOptionId)]++;
+                    }
+
+                    // An even spread would be attempts / options. Half of that is a wide safety margin.
+                    foreach (int count in seen)
+                        if (count < attempts / seen.Length / 2)
+                            return id + "/" + check.id + ": uneven positions " + string.Join(", ", seen);
+                }
+            }
+            return null;
+        }
+
+        private static string Test_Shuffle_DoesNotAffectScoring()
+        {
+            foreach (string id in PlayableScenarios)
+            {
+                ScenarioDefinition def = ScenarioDefinitionLoader.Load(id).definition;
+                for (int attempt = 1; attempt <= 20; attempt++)
+                {
+                    // Always choose what is shown first, and count the points by hand.
+                    Dictionary<string, string> answers = new Dictionary<string, string>();
+                    int expected = 0;
+                    foreach (ScenarioCheck check in def.checks)
+                    {
+                        string chosen = ScenarioOptionShuffle.Order(check, id + "|trainee-1|" + attempt)[0].id;
+                        answers[check.id] = chosen;
+                        if (chosen == check.correctOptionId) expected += check.points;
+                    }
+                    int earned = ScenarioScoring.Score(def, answers).earnedPoints;
+                    if (earned != expected) return id + " attempt " + attempt + ": expected " + expected + " points, got " + earned;
+                }
             }
             return null;
         }

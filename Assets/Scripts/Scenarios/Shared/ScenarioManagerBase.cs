@@ -44,10 +44,12 @@ namespace CoalMineVR.Scenarios
 
         private const string PrefTraineeId = "CMVR_TraineeId";
         private const string DefaultTraineeId = "EMP-1042";
+        private const string PrefAttemptPrefix = "CMVR_ScenarioAttempt_";
 
         private readonly ScenarioTimer timer = new ScenarioTimer();
         private ScenarioSessionState sessionState;
         private int checkIndex;
+        private string attemptKey = "";
 
         /// <summary>Name of the JSON file in Resources/Scenarios.</summary>
         public abstract string DefinitionId { get; }
@@ -74,6 +76,9 @@ namespace CoalMineVR.Scenarios
         public ScenarioCheck CurrentCheck { get; private set; }
         public ScenarioAnswerFeedback LastFeedback { get; private set; }
         public ScenarioReport Report { get; private set; }
+
+        /// <summary>Counts the attempts begun at this scenario on this device, from 1. 0 before BeginScenario().</summary>
+        public int AttemptNumber { get; private set; }
 
         public ScenarioPhase CurrentPhase =>
             (Definition != null && PhaseIndex >= 0 && PhaseIndex < Definition.phases.Count)
@@ -140,9 +145,22 @@ namespace CoalMineVR.Scenarios
         {
             if (Stage != ScenarioStage.Intro) return;
 
+            AttemptNumber = PlayerPrefs.GetInt(PrefAttemptPrefix + DefinitionId, 0) + 1;
+            PlayerPrefs.SetInt(PrefAttemptPrefix + DefinitionId, AttemptNumber);
+            attemptKey = DefinitionId + "|" + ResolveTraineeId() + "|" + AttemptNumber;
+
             sessionState.Begin();
             timer.Start(Now, -1f);
             StartPhase(0);
+        }
+
+        /// <summary>
+        /// Answers in the order a view must show them. Fixed for the whole attempt, different in the
+        /// next one. Submit the option id, never the position.
+        /// </summary>
+        public List<ScenarioCheckOption> OptionsInDisplayOrder(ScenarioCheck check)
+        {
+            return ScenarioOptionShuffle.Order(check, attemptKey);
         }
 
         /// <summary>Moves on from an instruction or from feedback. Ignored in every other stage.</summary>
