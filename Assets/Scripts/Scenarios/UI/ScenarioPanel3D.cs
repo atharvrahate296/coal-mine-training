@@ -13,7 +13,7 @@ namespace CoalMineVR.Scenarios.UI
     {
         public const float Width = 1.24f;
         public const float MaxHeight = 1.50f;
-        public const float MinTextScale = 0.7f;
+        public const float MinTextScale = 0.87f; // keeps the smallest text at ScenarioUiKit.MinTextSize
 
         private const float FrameWidth = 0.052f;
         private const float Padding = 0.040f;
@@ -253,10 +253,11 @@ namespace CoalMineVR.Scenarios.UI
 
         private static float TextWidth(Item item)
         {
-            if (item.isButton)
-                return ItemWidth(item) - ScenarioButton3D.Padding - (item.letter != null ? ScenarioButton3D.AnswerTextLeft : ScenarioButton3D.Padding);
-            return item.icon != ScenarioIcon.None ? ContentWidth - IconSize(item) - 0.022f : ContentWidth;
+            if (item.isButton) return ScenarioButton3D.TextWidth(ItemWidth(item), item.letter != null);
+            return ScenarioUiKit.FitWidth(ContentWidth - TextLeft(item));
         }
+
+        private static float TextLeft(Item item) => item.icon != ScenarioIcon.None ? IconSize(item) + 0.022f : 0f;
 
         private static float IconSize(Item item) => item.textSize * 1.15f;
 
@@ -264,7 +265,8 @@ namespace CoalMineVR.Scenarios.UI
         {
             float left = -ContentWidth * 0.5f;
             float y = Height * 0.5f - FrameWidth - HeaderHeight * 0.5f;
-            Place(header, left + ContentWidth * 0.5f, y - EdgeClearance, TextDepth, ContentWidth, HeaderHeight - 2f * EdgeClearance);
+            float lineWidth = ScenarioUiKit.FitWidth(ContentWidth);
+            Place(header, left + lineWidth * 0.5f, y - EdgeClearance, TextDepth, lineWidth, HeaderHeight - 2f * EdgeClearance);
             y -= HeaderHeight * 0.5f + Padding * 0.7f;
 
             foreach (Item item in items)
@@ -280,14 +282,14 @@ namespace CoalMineVR.Scenarios.UI
                 else
                 {
                     float textWidth = TextWidth(item);
-                    Place(item.label, left + ContentWidth - textWidth * 0.5f, center, TextDepth, textWidth, item.height);
+                    Place(item.label, left + TextLeft(item) + textWidth * 0.5f, center, TextDepth, textWidth, item.height);
                     if (item.icon != ScenarioIcon.None) PlaceIcon(item, left, y);
                 }
                 if (item.column == item.columns - 1) y -= item.height + item.gapAfter * TextScale;
             }
 
             if (footer != null)
-                Place(footer, 0f, -Height * 0.5f + FrameWidth + FooterHeight * 0.5f + EdgeClearance, TextDepth, ContentWidth, FooterHeight - 2f * EdgeClearance);
+                Place(footer, 0f, -Height * 0.5f + FrameWidth + FooterHeight * 0.5f + EdgeClearance, TextDepth, lineWidth, FooterHeight - 2f * EdgeClearance);
         }
 
         private void PlaceIcon(Item item, float left, float top)

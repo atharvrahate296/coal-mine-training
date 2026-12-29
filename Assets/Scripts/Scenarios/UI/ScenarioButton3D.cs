@@ -18,8 +18,8 @@ namespace CoalMineVR.Scenarios.UI
         private const float Front = -0.030f;   // face depth, relative to the panel's button layer
         private const float Back = 0.012f;
         private const float BadgeSize = 0.072f;
-        internal const float AnswerTextLeft = 0.115f;
-        internal const float Padding = 0.026f;
+        private const float AnswerTextLeft = 0.115f;
+        private const float Padding = 0.026f;
 
         public readonly ScenarioAction Action;
         /// <summary>Option id for answers, otherwise null.</summary>
@@ -73,9 +73,9 @@ namespace CoalMineVR.Scenarios.UI
             kit.NewMesh("Edge", pivot, writer.ToMesh(track, "ButtonEdge"), edge);
 
             label.transform.SetParent(pivot, false);
-            float textLeft = answer ? AnswerTextLeft : Padding;
-            float textWidth = width - textLeft - Padding;
-            ScenarioUiKit.PlaceText(label, new Vector3(-width * 0.5f + textLeft + textWidth * 0.5f, 0f, Front - 0.004f), textWidth, height);
+            float textWidth = TextWidth(width, answer);
+            float textCenter = answer ? -width * 0.5f + AnswerTextLeft + textWidth * 0.5f : 0f;
+            ScenarioUiKit.PlaceText(label, new Vector3(textCenter, 0f, Front - 0.004f), textWidth, height);
 
             if (answer)
             {
@@ -98,6 +98,12 @@ namespace CoalMineVR.Scenarios.UI
             }
 
             StateColors(out bodyColor, out edgeColor);
+        }
+
+        /// <summary>Width of the text box on a button of this width.</summary>
+        internal static float TextWidth(float width, bool answer)
+        {
+            return ScenarioUiKit.FitWidth(width - (answer ? AnswerTextLeft : Padding) - Padding);
         }
 
         public bool Selectable => State == ScenarioButtonState.Idle || State == ScenarioButtonState.Hover;

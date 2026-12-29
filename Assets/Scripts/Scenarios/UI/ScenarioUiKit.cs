@@ -25,6 +25,9 @@ namespace CoalMineVR.Scenarios.UI
         public static readonly Color OffWhite = new Color(0.902f, 0.929f, 0.961f, 1f); // #E6EDF5
         public static readonly Color Muted = new Color(0.580f, 0.639f, 0.722f, 1f);    // #94A3B8
 
+        /// <summary>Smallest letter size (em, in metres) that text may shrink to.</summary>
+        internal const float MinTextSize = 0.026f;
+
         private const string GuideNote = "[confirm with guide]";
 
         private readonly HideFlags hideFlags;
@@ -175,10 +178,28 @@ namespace CoalMineVR.Scenarios.UI
             return label;
         }
 
-        // A 3D TextMeshPro letter is a tenth of its font size, in metres.
+        /// <summary>
+        /// Boxes are sized to hold the text at this size. Auto-sizing is only the last resort for text
+        /// that still does not fit, and never goes below MinTextSize.
+        /// </summary>
         internal static void SetTextSize(TextMeshPro label, float size)
         {
+            // A 3D TextMeshPro letter is a tenth of its font size, in metres.
+            label.enableAutoSizing = false; // the size only becomes the starting size while this is off
             label.fontSize = size * 10f;
+            label.fontSizeMax = size * 10f;
+            label.fontSizeMin = Mathf.Min(size, MinTextSize) * 10f;
+            label.enableAutoSizing = true;
+        }
+
+        /// <summary>
+        /// Width to give a text box inside the available width. TextMeshPro rounds the sizes it reports
+        /// up to whole centimetres, so a line that ends in the last centimetre of any other width is
+        /// reported as wider than its box. Whole centimetres avoid that and leave a little margin.
+        /// </summary>
+        internal static float FitWidth(float available)
+        {
+            return Mathf.Floor(available * 100f + 0.001f) / 100f;
         }
 
         internal static float MeasureHeight(TextMeshPro label, float width)

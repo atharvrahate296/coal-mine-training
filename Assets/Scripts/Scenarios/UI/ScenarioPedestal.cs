@@ -51,10 +51,8 @@ namespace CoalMineVR.Scenarios.UI
             turntable = kit.NewObject("Turntable", root, new Vector3(0f, Height, 0f));
 
             namePlate = kit.NewText(root, "", 0.028f, ScenarioUiKit.OffWhite, true, TextAlignmentOptions.Center, kit.PlainText);
-            namePlate.enableAutoSizing = true;
-            namePlate.fontSizeMin = 0.18f;
-            namePlate.fontSizeMax = 0.28f;
-            ScenarioUiKit.PlaceText(namePlate, new Vector3(0f, Height - 0.063f, -0.276f), 0.42f, 0.05f);
+            // Room for two lines, so that long names keep their size.
+            ScenarioUiKit.PlaceText(namePlate, new Vector3(0f, Height - 0.063f, -0.276f), 0.42f, 0.066f);
 
             Transform lampObject = kit.NewObject("ModelLight", root, new Vector3(-0.35f, Height + 0.95f, -0.75f));
             lampObject.localRotation = Quaternion.LookRotation(new Vector3(0f, Height + 0.18f, 0f) - lampObject.localPosition);
