@@ -1,0 +1,121 @@
+{
+    "id": "rescue_team",
+    "title": "Underground Mine Rescue Team Operation",
+    "version": 1,
+    "phases": [
+        {
+            "id": "mobilise",
+            "title": "Mobilise",
+            "instruction": "An incident has been reported underground: a worker is trapped or injured after an event. The rescue team assembles and checks breathing apparatus and equipment before entry. Confirm what must be verified before the team goes in. [confirm with guide]",
+            "timeLimitSeconds": -1,
+            "checkIds": ["chk_mobilise_prep"]
+        },
+        {
+            "id": "approach",
+            "title": "Safe Approach",
+            "instruction": "The team advances only after checking the atmosphere and confirming the route is safe. Never rush in without checking, and never split up unsafely. [confirm with guide]",
+            "timeLimitSeconds": -1,
+            "checkIds": ["chk_approach_entry"]
+        },
+        {
+            "id": "locate",
+            "title": "Locate and Assess",
+            "instruction": "On reaching the casualty, check for hazards around them and assess their condition before moving them. [confirm with guide]",
+            "timeLimitSeconds": -1,
+            "checkIds": ["chk_locate_priority"]
+        },
+        {
+            "id": "evacuate",
+            "title": "Rescue and Evacuate",
+            "instruction": "Protect the casualty, provide air or first aid as appropriate, and move them out along the safe route while keeping communication with the surface or control. [confirm with guide]",
+            "timeLimitSeconds": -1,
+            "checkIds": ["chk_evacuate_comms"]
+        },
+        {
+            "id": "debrief",
+            "title": "Debrief",
+            "instruction": "Recap the correct sequence for a rescue team operation. [confirm with guide]",
+            "timeLimitSeconds": -1,
+            "checkIds": ["chk_debrief_sequence"]
+        }
+    ],
+    "checks": [
+        {
+            "id": "chk_mobilise_prep",
+            "prompt": "Before the rescue team enters underground, what must be verified?",
+            "options": [
+                { "id": "a", "text": "Breathing apparatus and equipment are checked and working, and the team is briefed on the plan before entry" },
+                { "id": "b", "text": "Nothing; the team should enter at once so no time is lost" },
+                { "id": "c", "text": "Only that someone has a phone to call for help later" },
+                { "id": "d", "text": "That the trapped worker has already freed themselves" }
+            ],
+            "correctOptionId": "a",
+            "points": 1,
+            "critical": false,
+            "feedbackCorrect": "Correct. Check breathing apparatus and equipment and brief the team on the plan before anyone enters.",
+            "feedbackIncorrect": "Incorrect. Breathing apparatus and equipment must be checked and the team briefed before entry. [confirm with guide]"
+        },
+        {
+            "id": "chk_approach_entry",
+            "prompt": "How does the team approach the incident area?",
+            "options": [
+                { "id": "a", "text": "Advance only after checking the atmosphere and confirming a safe route, keeping communication established; do not enter without checking" },
+                { "id": "b", "text": "Rush straight to the casualty without checking, because speed matters most" },
+                { "id": "c", "text": "Split up and search separately to cover more ground faster" },
+                { "id": "d", "text": "Enter first and check the atmosphere only if someone feels unwell" }
+            ],
+            "correctOptionId": "a",
+            "points": 2,
+            "critical": true,
+            "feedbackCorrect": "Correct. Check the atmosphere, confirm a safe route, and keep communication before advancing; never enter without checking.",
+            "feedbackIncorrect": "Incorrect. Never enter without checking the atmosphere and establishing a safe route and communication. [confirm with guide]"
+        },
+        {
+            "id": "chk_locate_priority",
+            "prompt": "On reaching the casualty, what is the first priority?",
+            "options": [
+                { "id": "a", "text": "Check for hazards around the casualty and assess their condition before moving them" },
+                { "id": "b", "text": "Move the casualty immediately, before looking at anything else" },
+                { "id": "c", "text": "Remove the casualty's breathing protection to make them more comfortable" },
+                { "id": "d", "text": "Leave the casualty and continue searching for other workers first" }
+            ],
+            "correctOptionId": "a",
+            "points": 1,
+            "critical": false,
+            "feedbackCorrect": "Correct. Check for hazards around the casualty and assess their condition before moving them.",
+            "feedbackIncorrect": "Incorrect. Check surrounding hazards and assess the casualty's condition before moving them. [confirm with guide]"
+        },
+        {
+            "id": "chk_evacuate_comms",
+            "prompt": "During the rescue and evacuation, what must the team maintain?",
+            "options": [
+                { "id": "a", "text": "Keep communication with the surface or control and follow safety procedure throughout, without abandoning it to move faster" },
+                { "id": "b", "text": "Drop communication so everyone can focus only on carrying the casualty" },
+                { "id": "c", "text": "Skip the safety procedure during evacuation because the casualty comes first" },
+                { "id": "d", "text": "Take any shortcut out, even an unchecked route, to save time" }
+            ],
+            "correctOptionId": "a",
+            "points": 2,
+            "critical": true,
+            "feedbackCorrect": "Correct. Maintain communication with the surface or control and keep following safety procedure throughout the evacuation.",
+            "feedbackIncorrect": "Incorrect. Communication with the surface or control and the safety procedure must be maintained during evacuation. [confirm with guide]"
+        },
+        {
+            "id": "chk_debrief_sequence",
+            "prompt": "What is the correct order of actions for a rescue team operation?",
+            "options": [
+                { "id": "a", "text": "Prepare, check conditions, locate, protect and evacuate, then report" },
+                { "id": "b", "text": "Enter, move the casualty, then check conditions on the way out" },
+                { "id": "c", "text": "Locate first, then prepare equipment, then check the atmosphere" },
+                { "id": "d", "text": "Evacuate first and report only if something goes wrong" }
+            ],
+            "correctOptionId": "a",
+            "points": 1,
+            "critical": false,
+            "feedbackCorrect": "Correct. Prepare, check conditions, locate, protect and evacuate, then report.",
+            "feedbackIncorrect": "Incorrect. The sequence is prepare, check conditions, locate, protect and evacuate, then report. [confirm with guide]"
+        }
+    ],
+    "passMark": 0.75,
+    "reviewed": false
+}
