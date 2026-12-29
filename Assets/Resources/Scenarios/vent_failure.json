@@ -1,0 +1,121 @@
+{
+    "id": "vent_failure",
+    "title": "Ventilation Failure and Fan Stoppage",
+    "version": 1,
+    "phases": [
+        {
+            "id": "detect",
+            "title": "Detect",
+            "instruction": "The main fan has stopped and airflow is dropping. Notice the warning signs. [confirm with guide]",
+            "timeLimitSeconds": -1,
+            "checkIds": ["chk_detect_sign"]
+        },
+        {
+            "id": "assess",
+            "title": "Assess",
+            "instruction": "Check the gas readings and the state of the working area before deciding what to do. [confirm with guide]",
+            "timeLimitSeconds": -1,
+            "checkIds": ["chk_assess_action"]
+        },
+        {
+            "id": "respond",
+            "title": "Respond",
+            "instruction": "Alert the control room, stop machinery, and begin a controlled withdrawal along the correct escape route. [confirm with guide]",
+            "timeLimitSeconds": -1,
+            "checkIds": ["chk_respond_alarm"]
+        },
+        {
+            "id": "restore",
+            "title": "Restore and Verify",
+            "instruction": "Ventilation is restored only by an authorised person, and no one re-enters until the area is confirmed safe. [confirm with guide]",
+            "timeLimitSeconds": -1,
+            "checkIds": ["chk_restore_restart"]
+        },
+        {
+            "id": "debrief",
+            "title": "Debrief",
+            "instruction": "Recap the correct sequence of actions for a ventilation failure. [confirm with guide]",
+            "timeLimitSeconds": -1,
+            "checkIds": ["chk_debrief_sequence"]
+        }
+    ],
+    "checks": [
+        {
+            "id": "chk_detect_sign",
+            "prompt": "What is an early sign of a ventilation failure, and what does it tell you?",
+            "options": [
+                { "id": "a", "text": "A drop in airflow at the face, which means fresh air is no longer being delivered" },
+                { "id": "b", "text": "Brighter cap lamps, which means the air is cleaner" },
+                { "id": "c", "text": "Colder tools, which means the shift is ending" },
+                { "id": "d", "text": "Louder radios, which means signal has improved" }
+            ],
+            "correctOptionId": "a",
+            "points": 1,
+            "critical": false,
+            "feedbackCorrect": "Correct. A falling airflow is an early warning that ventilation has failed.",
+            "feedbackIncorrect": "Incorrect. The key early sign is a drop in airflow at the face. [confirm with guide]"
+        },
+        {
+            "id": "chk_assess_action",
+            "prompt": "Your reading shows gas is rising and the air is going bad. What is the correct action?",
+            "options": [
+                { "id": "a", "text": "Keep working and watch the readings" },
+                { "id": "b", "text": "Withdraw workers from the affected area" },
+                { "id": "c", "text": "Go further in alone to find the cause" },
+                { "id": "d", "text": "Switch off your gas detector to save battery" }
+            ],
+            "correctOptionId": "b",
+            "points": 2,
+            "critical": true,
+            "feedbackCorrect": "Correct. When gas is rising and air is bad, withdraw workers from the area.",
+            "feedbackIncorrect": "Incorrect. Rising gas and bad air means withdraw workers immediately. [confirm with guide]"
+        },
+        {
+            "id": "chk_respond_alarm",
+            "prompt": "As you begin withdrawal, what must you do about raising the alarm?",
+            "options": [
+                { "id": "a", "text": "Say nothing until the next shift arrives" },
+                { "id": "b", "text": "Tell only the workers standing next to you" },
+                { "id": "c", "text": "Raise the alarm and notify the control room and the responsible person" },
+                { "id": "d", "text": "Wait to see if the fan restarts on its own" }
+            ],
+            "correctOptionId": "c",
+            "points": 2,
+            "critical": true,
+            "feedbackCorrect": "Correct. Raise the alarm and notify the control room and the responsible person.",
+            "feedbackIncorrect": "Incorrect. You must raise the alarm and notify the control room and the responsible person. [confirm with guide]"
+        },
+        {
+            "id": "chk_restore_restart",
+            "prompt": "Who may restart the fan, and when may workers re-enter the area?",
+            "options": [
+                { "id": "a", "text": "Any worker may restart it, and re-entry can happen right away" },
+                { "id": "b", "text": "An authorised person restarts it, and re-entry waits until the area is confirmed safe and gas is cleared" },
+                { "id": "c", "text": "The first person back restarts it, and others follow immediately" },
+                { "id": "d", "text": "No one restarts it, and the area stays closed forever" }
+            ],
+            "correctOptionId": "b",
+            "points": 1,
+            "critical": false,
+            "feedbackCorrect": "Correct. Only an authorised person restarts the fan, and re-entry waits until the area is confirmed safe.",
+            "feedbackIncorrect": "Incorrect. Only an authorised person may restart the fan, and re-entry waits until the area is confirmed safe and gas is cleared. [confirm with guide]"
+        },
+        {
+            "id": "chk_debrief_sequence",
+            "prompt": "What is the correct order of actions during a ventilation failure?",
+            "options": [
+                { "id": "a", "text": "Detect, assess, withdraw and raise the alarm, restore by an authorised person, verify before re-entry" },
+                { "id": "b", "text": "Restart the fan, keep working, report later" },
+                { "id": "c", "text": "Investigate alone, then decide whether to tell anyone" },
+                { "id": "d", "text": "Evacuate the whole mine first, then check your own area" }
+            ],
+            "correctOptionId": "a",
+            "points": 1,
+            "critical": false,
+            "feedbackCorrect": "Correct. Detect, assess, withdraw and alert, restore by an authorised person, then verify before re-entry.",
+            "feedbackIncorrect": "Incorrect. The sequence is detect, assess, withdraw and alert, restore by an authorised person, then verify. [confirm with guide]"
+        }
+    ],
+    "passMark": 0.75,
+    "reviewed": false
+}
