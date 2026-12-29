@@ -113,6 +113,7 @@ using UnityEngine.InputSystem.XR;                     // TrackedPoseDriver (AR m
 using UnityEngine.XR.ARFoundation;                    // ARSession / ARTrackedImageManager
 using UnityEngine.XR.ARSubsystems;                    // XRReferenceImageLibrary / RuntimeReferenceImageLibrary
 using TMPro;
+using CoalMineVR.Conveyor;
 
 public class MineSimulationManager : MonoBehaviour
 {
@@ -140,6 +141,9 @@ public class MineSimulationManager : MonoBehaviour
 
     [Header("Developer")]
     [SerializeField] private bool showDebugPanel = false;
+
+    [Header("Coal Conveyor")]
+    [SerializeField] private CoalConveyorSettings conveyorSettings = new CoalConveyorSettings();
 
     // ---------------------------------------------------------------- AR marker walk-through mode
     // Player-driven: the main menu writes PlayerPrefs "CMVR_UseMarker" = 1 when the trainee
@@ -178,6 +182,13 @@ public class MineSimulationManager : MonoBehaviour
     private const float StationZ = 27f;
     private const float ShaftX = 15.2f;
     private const float EyeHeight = 1.68f;
+
+    // Floor space reserved for the coal conveyor on the right-hand side, and the walkway edge beside it.
+    private const float ConveyorStartZ = 8f;
+    private const float ConveyorEndZ = 24.5f;
+    private const float ConveyorInnerX = 1.15f;
+    private const float ConveyorOuterX = 2f;
+    private const float ConveyorWalkMaxX = 0.85f;
 
     private const float GateRaisedY = 3.75f;
     private const float GateClosedY = 1.12f;
@@ -265,6 +276,7 @@ public class MineSimulationManager : MonoBehaviour
 
     // Scene references
     private Transform envRoot, staticRoot;
+    private CoalConveyor conveyor;
     private readonly List<Light> roofLights = new List<Light>();
     private readonly List<Material> lampLensMats = new List<Material>();
     private Transform strataSlab;
@@ -1859,6 +1871,11 @@ public class MineSimulationManager : MonoBehaviour
         foreach (MeshRenderer mr in staticRoot.GetComponentsInChildren<MeshRenderer>())
             if (mr.GetComponent<TMP_Text>() == null) batch.Add(mr.gameObject);
         StaticBatchingUtility.Combine(batch.ToArray(), staticRoot.gameObject);
+
+        // Under envRoot, not staticRoot: the belt moves, so it must stay out of the static batch.
+        conveyor = CoalConveyor.Create(envRoot, new ConveyorSpace(ConveyorStartZ, ConveyorEndZ, ConveyorInnerX, ConveyorOuterX),
+                                       () => conveyorSettings, lib, GetParticleMaterial(), cam.transform);
+        if (conveyorSettings.runAtStart) conveyor.StartAtFullSpeed();
 
         // Floating coal-dust motes hanging in the cap-lamp beam.
         Material moteMat = CmvrCaveKit.Additive(runtimeAssets, "CoalDustMote", lib.soft, new Color(1f, 0.9f, 0.74f, 0.5f));
@@ -3464,12 +3481,21 @@ public class MineSimulationManager : MonoBehaviour
         }
     }
 
+    // Right-hand walking limit. It eases in over one metre at both ends of the conveyor.
+    float WalkMaxX(float z)
+    {
+        float gap = Mathf.Max(ConveyorStartZ - 0.3f - z, z - ConveyorEndZ - 0.3f);
+        float limit = Mathf.Lerp(ConveyorWalkMaxX, WalkHalfWidth, gap);
+        // Anchored AR: the trainee may already stand further right, so never push them sideways.
+        return arAnchored ? Mathf.Clamp(basePos.x, limit, WalkHalfWidth) : limit;
+    }
+
     Vector3 ClampToWalkable(Vector3 p)
     {
         if (cageEntered) return basePos;
         p.z = Mathf.Clamp(p.z, minZ, maxZ);
         float xcutNear = XcutZ - XcutHalfDepth + 0.65f, xcutFar = XcutZ + XcutHalfDepth - 0.7f;
-        if (p.z < xcutNear) p.x = Mathf.Clamp(p.x, -WalkHalfWidth, WalkHalfWidth);
+        if (p.z < xcutNear) p.x = Mathf.Clamp(p.x, -WalkHalfWidth, WalkMaxX(p.z));
         else
         {
             p.x = Mathf.Clamp(p.x, XcutMinX + 1.4f, ShaftX + 0.7f);
@@ -3930,6 +3956,7 @@ public class MineSimulationManager : MonoBehaviour
 
         // Main fall: boulders seal the intake drift behind the miner.
         Play(clipCaveIn, 1f);
+        conveyor.EmergencyStop(); // [confirm with guide] belt stops at the main roof fall, not at the first warning
         shake = 0.5f;
         Vibrate();
         for (int i = 0; i < roofLights.Count; i++)
@@ -4039,6 +4066,7 @@ public class MineSimulationManager : MonoBehaviour
     {
         if (gasStarted) yield break;
         gasStarted = true;
+        conveyor.EmergencyStop(); // [confirm with guide] already stopped by the roof fall; covers a direct jump to this phase
         gasArmed = false;
         gasTimer = OxyTotal;          // armed BEFORE the phase flips - fixes the instant hypoxia death
         gasStartTime = elapsed;

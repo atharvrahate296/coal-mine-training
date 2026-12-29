@@ -29,7 +29,7 @@
 //   - Two hero module cards with procedural SDF icon badges, category
 //     pill, title, 2-line summary, tag pills and a full-width gradient CTA
 //     (0.96x press spring + moving sheen).
-//   - Floating telemetry dock: 6 AR MODULES | 2 VR SCENARIOS |
+//   - Floating telemetry dock: 6 AR MODULES | 5 VR SCENARIOS |
 //     DGMS COMPLIANT | v1.0.0.
 //   - Glass dialogs with fade + scale spring (each its own coroutine).
 //
@@ -43,6 +43,8 @@
 //   - Scenario 01 deployment: standard joystick / gyro or AR floor marker,
 //     handed over with PlayerPrefs "CMVR_UseMarker".
 //   - Scenario 02: controlled blasting scene.
+//   - Scenarios 03 to 05: MORE DRILLS dialog. All three run in the ScenarioMode
+//     scene; the choice is handed over with ScenarioLaunchRequest.
 //   - BackendSync values pushed by reflection (no compile dependency).
 //   - Safe area, forced portrait, old canvases hidden, Android back key.
 //   - Every runtime Texture2D and Sprite is destroyed in OnDestroy().
@@ -56,6 +58,10 @@ using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using TMPro;
+using CoalMineVR.Scenarios;
+using CoalMineVR.Scenarios.ElectricalFault;
+using CoalMineVR.Scenarios.RescueTeam;
+using CoalMineVR.Scenarios.VentilationFailure;
 
 public class MainMenuController : MonoBehaviour
 {
@@ -227,7 +233,7 @@ public class MainMenuController : MonoBehaviour
     Image statusDot, statusPing, statusHalo, arGlow, vrGlow;
     TextMeshProUGUI clockText, statusText;
     Color statusColor = new Color(0.063f, 0.725f, 0.506f, 1f);
-    ModalState infoModal, modeModal, configModal;
+    ModalState infoModal, moreModal, modeModal, configModal;
     CanvasGroup toastGroup, fadeGroup;
     Image toastEdge, toastHalo;
     TextMeshProUGUI toastText, fadeLabel;
@@ -240,6 +246,9 @@ public class MainMenuController : MonoBehaviour
     Button s1Button, s2Button;
     TextMeshProUGUI s1Badge, s2Badge;
     Image s1BadgeBg, s2BadgeBg;
+    readonly Button[] moreButtons = new Button[3];              // Scenarios 03 to 05
+    readonly TextMeshProUGUI[] moreBadges = new TextMeshProUGUI[3];
+    readonly Image[] moreBadgeBgs = new Image[3];
     GameObject lastUsedStandard, lastUsedMarker;
     TMP_InputField urlField, traineeSearch, newTraineeName, newTraineeId;
     Image urlRim;
@@ -451,8 +460,9 @@ public class MainMenuController : MonoBehaviour
         BuildContent(safeRT);
         BuildDock(safeRT);
 
-        // Sibling order = stacking order: scenario < mode < config < toast < fade.
+        // Sibling order = stacking order: scenario < more drills < mode < config < toast < fade.
         BuildScenarioModal(rootRT);
+        BuildMoreModal(rootRT);
         BuildModeModal(rootRT);
         BuildConfigModal(rootRT);
         BuildTrainingDialogs(rootRT);
@@ -981,7 +991,7 @@ public class MainMenuController : MonoBehaviour
         introGroups.Add(g.rt.gameObject.AddComponent<CanvasGroup>());
 
         BuildDockCell(g.rt, 0, "6", "AR MODULES", ColAmberHi, null);
-        BuildDockCell(g.rt, 1, "2", "VR SCENARIOS", ColCyanHi, null);
+        BuildDockCell(g.rt, 1, "5", "VR SCENARIOS", ColCyanHi, null);
         BuildDockCell(g.rt, 2, "DGMS", "COMPLIANT", ColEmeraldHi, iconCheck);
         BuildDockCell(g.rt, 3, AppVersionLabel, "BUILD", ColText, null);
     }
@@ -1115,10 +1125,51 @@ public class MainMenuController : MonoBehaviour
             "Galvanometer continuity check, sentry clearance and siren, key ignition, then the misfire short-circuit and statutory waiting-period protocol.",
             ColCyan, ColCyanHi, iconBlast, "START SCENARIO 02", () => LoadScene(blastingSceneName), out s2Button, out s2Badge, out s2BadgeBg);
 
-        Button cancel = GhostButton(panel, "BtnCloseModal", "CANCEL", ColMuted, CloseModal, FsButton);
-        BottomStrip((RectTransform)cancel.transform, 36f, 36f, 32f, TouchMin);
+        RectTransform actions = NewRect("ScenarioActions", panel);
+        BottomStrip(actions, 36f, 36f, 32f, TouchMin);
+        HorizontalLayoutGroup hlg = actions.gameObject.AddComponent<HorizontalLayoutGroup>();
+        hlg.spacing = 18f;
+        hlg.childControlWidth = true;
+        hlg.childControlHeight = true;
+        hlg.childForceExpandWidth = true;
+        hlg.childForceExpandHeight = true;
+        GhostButton(actions, "BtnCloseModal", "CANCEL", ColMuted, CloseModal, FsButton);
+        GhostButton(actions, "BtnMoreDrills", "MORE DRILLS", ColCyanHi, OpenMoreModal, FsButton);
 
         infoModal.root.SetActive(false);
+    }
+
+    // =================================================================
+    //  MORE DRILLS MODAL (Scenarios 03 to 05, all in the ScenarioMode scene)
+    // =================================================================
+    void BuildMoreModal(Transform parent)
+    {
+        moreModal = NewModal("VRMoreDrillsModal", parent, 772f, CloseMoreModal, ColCyan, ColCyanHi, iconVR,
+                             "MODULE 02  -  VR DRILLS", "MORE VR DRILLS",
+                             "Step-by-step decision drills. Every answer is scored and recorded.");
+
+        BuildMoreRow(0, "SCENARIO 03", "VENTILATION FAILURE & FAN STOPPAGE",
+            "Notice falling airflow, assess the gas readings, raise the alarm and withdraw, then restore ventilation through an authorised person.",
+            ColAmber, ColAmberHi, iconVR, VentilationFailureManager.ScenarioId, VentilationFailureManager.SessionCode);
+        BuildMoreRow(1, "SCENARIO 04", "ELECTRICAL FAULT & TRAPPED CABLE",
+            "Notice the signs of a cable fault, isolate the supply, secure the area, then leave the repair to an authorised electrician.",
+            ColCyan, ColCyanHi, iconGear, ElectricalFaultManager.ScenarioId, ElectricalFaultManager.SessionCode);
+        BuildMoreRow(2, "SCENARIO 05", "UNDERGROUND MINE RESCUE TEAM",
+            "Check equipment before entry, approach safely, assess the casualty, then evacuate while keeping communication with control.",
+            ColEmerald, ColEmeraldHi, iconMarker, RescueTeamManager.ScenarioId, RescueTeamManager.SessionCode);
+
+        Button back = GhostButton(moreModal.panel, "BtnCloseMoreModal", "BACK", ColMuted, CloseMoreModal, FsButton);
+        BottomStrip((RectTransform)back.transform, 36f, 36f, 32f, TouchMin);
+
+        moreModal.root.SetActive(false);
+    }
+
+    void BuildMoreRow(int index, string code, string title, string desc, Color acc, Color accHi, Sprite icon,
+                      string scenarioId, string sessionCode)
+    {
+        BuildScenarioRow(moreModal.panel, 226f + index * (RowHeight + 16f), code, title, desc, acc, accHi, icon,
+                         "START " + code, () => LaunchScenario(scenarioId, sessionCode),
+                         out moreButtons[index], out moreBadges[index], out moreBadgeBgs[index]);
     }
 
     void BuildScenarioRow(Transform parent, float top, string code, string title, string desc, Color acc, Color accHi, Sprite icon,
@@ -1367,6 +1418,13 @@ public class MainMenuController : MonoBehaviour
 
         SetButton(s2Button, blastOk ? "START SCENARIO 02" : "SCENE NOT IN BUILD", blastOk);
         SetAvailability(s2Badge, s2BadgeBg, blastOk);
+
+        bool moreOk = SceneAvailable(ScenarioLaunchRequest.SceneName);
+        for (int i = 0; i < moreButtons.Length; i++)
+        {
+            SetButton(moreButtons[i], moreOk ? "START SCENARIO 0" + (i + 3) : "SCENE NOT IN BUILD", moreOk);
+            SetAvailability(moreBadges[i], moreBadgeBgs[i], moreOk);
+        }
     }
 
     static void SetAvailability(TextMeshProUGUI badge, Image bg, bool ok)
@@ -1545,10 +1603,11 @@ public class MainMenuController : MonoBehaviour
         if (BackendSync.EnsureInstance().HasTraining) OpenModal();
     }
 
-    // Closes BOTH VR dialogs. Each has its own coroutine, so neither close cancels the other.
+    // Closes ALL VR dialogs. Each has its own coroutine, so no close cancels another.
     public void OnCloseVRPopup()
     {
         CloseModeModal();
+        CloseMoreModal();
         CloseModal();
     }
 
@@ -1562,6 +1621,17 @@ public class MainMenuController : MonoBehaviour
     void CloseModal()
     {
         CloseModalState(infoModal);
+    }
+
+    void OpenMoreModal()
+    {
+        if (moreModal == null || loading) return;
+        OpenModalState(moreModal);
+    }
+
+    void CloseMoreModal()
+    {
+        CloseModalState(moreModal);
     }
 
     void OpenModeModal()
@@ -1706,6 +1776,30 @@ public class MainMenuController : MonoBehaviour
         StartCoroutine(LoadRoutine(sceneName, sync.TrainingId, title));
     }
 
+    // Scenarios 03 to 05 share one scene, so LoadScene (one scene = one scenario) cannot start them.
+    // The session code and title must match the scenario manager's, or BackendSync opens a second session.
+    void LaunchScenario(string scenarioId, string sessionCode)
+    {
+        if (loading || !BackendSync.EnsureInstance().HasTraining || BackendSync.Instance.NeedsTrainingResume) return;
+        if (!SceneAvailable(ScenarioLaunchRequest.SceneName))
+        {
+            ShowToast("Scene '" + ScenarioLaunchRequest.SceneName + "' is not in Build Profiles.", 3f, ColCrimson);
+            return;
+        }
+        ScenarioDefinitionLoader.LoadResult result = ScenarioDefinitionLoader.Load(scenarioId);
+        if (!result.Success)
+        {
+            Debug.LogError("[MainMenu] Scenario '" + scenarioId + "' is invalid: " + string.Join(" | ", result.errors.ToArray()));
+            ShowToast("This drill could not be loaded.", 3f, ColCrimson);
+            return;
+        }
+
+        ScenarioLaunchRequest.Set(scenarioId);
+        BackendSync sync = BackendSync.Instance;
+        sync.BeginSession(sessionCode, "VR", result.definition.title, string.Empty, true);
+        StartCoroutine(LoadRoutine(ScenarioLaunchRequest.SceneName, sync.TrainingId, result.definition.title));
+    }
+
     string ScenarioForScene(string sceneName)
     {
         if (sceneName == arSceneName) return "AR_PPE_INSPECTION";
@@ -1786,9 +1880,10 @@ public class MainMenuController : MonoBehaviour
     {
         if (!BackPressed() || loading) return;
 
-        // Top-most dialog first: server config, deployment mode, scenario picker.
+        // Top-most dialog first: server config, deployment mode, more drills, scenario picker.
         if (configModal != null && configModal.isOpen) { CloseConfigModal(); return; }
         if (modeModal != null && modeModal.isOpen) { CloseModeModal(); return; }
+        if (moreModal != null && moreModal.isOpen) { CloseMoreModal(); return; }
         if (infoModal != null && infoModal.isOpen) { CloseModal(); return; }
         if (finishTrainingModal.isOpen) { CloseModalState(finishTrainingModal); return; }
         if (addTraineeModal.isOpen) { BackToRoster(); return; }

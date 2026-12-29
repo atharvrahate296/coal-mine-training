@@ -1,0 +1,121 @@
+{
+    "id": "electrical_fault",
+    "title": "Electrical Fault and Trapped Cable",
+    "version": 1,
+    "phases": [
+        {
+            "id": "detect",
+            "title": "Detect",
+            "instruction": "A power cable has been damaged or trapped and there are signs of an electrical fault. Notice the first sign and what it tells you. [confirm with guide]",
+            "timeLimitSeconds": -1,
+            "checkIds": ["chk_detect_sign"]
+        },
+        {
+            "id": "isolate",
+            "title": "Isolate",
+            "instruction": "Before anyone goes near the cable, the supply must be isolated at the proper point and confirmed dead. Never touch or move a cable that may be live. [confirm with guide]",
+            "timeLimitSeconds": -1,
+            "checkIds": ["chk_isolate_approach"]
+        },
+        {
+            "id": "secure",
+            "title": "Secure the Area",
+            "instruction": "Keep people clear and make sure the supply cannot be re-energised while work is carried out. [confirm with guide]",
+            "timeLimitSeconds": -1,
+            "checkIds": ["chk_secure_loto"]
+        },
+        {
+            "id": "repair",
+            "title": "Repair and Clear",
+            "instruction": "Only a competent, authorised electrician clears the fault or frees the cable, following the correct procedure. [confirm with guide]",
+            "timeLimitSeconds": -1,
+            "checkIds": ["chk_repair_authorised"]
+        },
+        {
+            "id": "debrief",
+            "title": "Debrief",
+            "instruction": "Recap the correct sequence of actions for an electrical fault and trapped cable. [confirm with guide]",
+            "timeLimitSeconds": -1,
+            "checkIds": ["chk_debrief_sequence"]
+        }
+    ],
+    "checks": [
+        {
+            "id": "chk_detect_sign",
+            "prompt": "What is a first sign of an electrical fault at a trapped or damaged cable, and what does it tell you?",
+            "options": [
+                { "id": "a", "text": "Sparking, a tripped protection device, or a burning smell, which means there may be a live electrical fault" },
+                { "id": "b", "text": "The cable feels warm to the touch, which means it is working normally" },
+                { "id": "c", "text": "The lights seem brighter, which means the supply has improved" },
+                { "id": "d", "text": "The area has gone quiet, which means the shift is over" }
+            ],
+            "correctOptionId": "a",
+            "points": 1,
+            "critical": false,
+            "feedbackCorrect": "Correct. Sparks, tripped protection, or a burning smell warn you of a possible live electrical fault.",
+            "feedbackIncorrect": "Incorrect. Sparks, tripped protection, or a burning smell are the first signs of a possible electrical fault. [confirm with guide]"
+        },
+        {
+            "id": "chk_isolate_approach",
+            "prompt": "What is the correct first action, and may you touch or move the trapped cable to check it?",
+            "options": [
+                { "id": "a", "text": "Isolate and de-energise the supply at the proper point and confirm it is dead before anyone approaches; never touch or move a cable that may be live" },
+                { "id": "b", "text": "Lift the cable clear by hand so work can continue" },
+                { "id": "c", "text": "Pull the cable free using a nearby metal tool" },
+                { "id": "d", "text": "Touch the cable briefly to feel whether it is still live" }
+            ],
+            "correctOptionId": "a",
+            "points": 2,
+            "critical": true,
+            "feedbackCorrect": "Correct. Isolate the supply, confirm it is dead, and never approach or handle a cable that may be live.",
+            "feedbackIncorrect": "Incorrect. Do not approach or handle the cable while it may be live. Isolate the supply and confirm it is dead first. [confirm with guide]"
+        },
+        {
+            "id": "chk_secure_loto",
+            "prompt": "Once the supply is isolated, how do you make sure it cannot be re-energised while work is carried out?",
+            "options": [
+                { "id": "a", "text": "Apply lock-out/tag-out at the isolation point and notify the responsible electrical person" },
+                { "id": "b", "text": "Leave a verbal message with whoever is nearby and start work" },
+                { "id": "c", "text": "Place a cone near the switch so people know not to use it" },
+                { "id": "d", "text": "Switch it off and trust that no one will turn it back on" }
+            ],
+            "correctOptionId": "a",
+            "points": 2,
+            "critical": true,
+            "feedbackCorrect": "Correct. Lock-out/tag-out the isolation point and notify the responsible electrical person so the supply cannot be re-energised.",
+            "feedbackIncorrect": "Incorrect. Use lock-out/tag-out at the isolation point and notify the responsible electrical person. [confirm with guide]"
+        },
+        {
+            "id": "chk_repair_authorised",
+            "prompt": "Who may clear the fault or free the cable, and what must happen before the supply is restored?",
+            "options": [
+                { "id": "a", "text": "Only a competent, authorised electrician, who follows the correct procedure and verifies it is safe before the supply is restored" },
+                { "id": "b", "text": "Any available worker, as long as they are careful" },
+                { "id": "c", "text": "The person who found the fault, so there is no delay" },
+                { "id": "d", "text": "No one needs to check; restore the supply once the cable looks free" }
+            ],
+            "correctOptionId": "a",
+            "points": 1,
+            "critical": false,
+            "feedbackCorrect": "Correct. Only a competent, authorised electrician clears the fault and verifies it is safe before the supply is restored.",
+            "feedbackIncorrect": "Incorrect. Only a competent, authorised electrician may clear the fault, and it must be verified safe before restoring the supply. [confirm with guide]"
+        },
+        {
+            "id": "chk_debrief_sequence",
+            "prompt": "What is the correct order of actions for an electrical fault and trapped cable?",
+            "options": [
+                { "id": "a", "text": "Isolate, confirm dead, secure with lock-out/tag-out, then authorised repair" },
+                { "id": "b", "text": "Move the cable, then isolate the supply, then call for help" },
+                { "id": "c", "text": "Keep working and report the fault at the end of the shift" },
+                { "id": "d", "text": "Restore the supply first, then check whether the cable is safe" }
+            ],
+            "correctOptionId": "a",
+            "points": 1,
+            "critical": false,
+            "feedbackCorrect": "Correct. Isolate, confirm dead, secure with lock-out/tag-out, then authorised repair.",
+            "feedbackIncorrect": "Incorrect. The sequence is isolate, confirm dead, secure with lock-out/tag-out, then authorised repair. [confirm with guide]"
+        }
+    ],
+    "passMark": 0.75,
+    "reviewed": false
+}
